@@ -1,0 +1,516 @@
+<title>野外救援登錄規格</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: same field-logbook look as the CORE 51 review; sticky progress bar, three review zones (new / needs judgement / merged) */
+:root{
+  --bg:#f5f6f3; --surface:#ffffff; --ink:#1d2a26; --muted:#5d6b66; --line:#d9ded8;
+  --pine:#2f5d50; --pine-soft:#e3ece8; --rescue:#d9541e; --rescue-soft:#fbe8df;
+  --ok:#2f7a4b; --ok-soft:#e1f1e6; --warn:#a96a00; --warn-soft:#f8ecd3; --bad:#b33a3a; --bad-soft:#f6e0e0;
+  --info:#3c5a99; --info-soft:#e3e9f6;
+  --display:"Noto Serif TC",Georgia,serif; --body:"Noto Sans TC","PingFang TC",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#141b19; --surface:#1c2522; --ink:#e4ebe8; --muted:#9aaaa4; --line:#2f3b37;
+  --pine:#7fc0a9; --pine-soft:#22332e; --rescue:#f08a5b; --rescue-soft:#3a251c;
+  --ok:#74c891; --ok-soft:#1f3326; --warn:#e4b052; --warn-soft:#3a2f1a; --bad:#ec8a8a; --bad-soft:#3b2222;
+  --info:#93abe0; --info-soft:#232c40; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141b19; --surface:#1c2522; --ink:#e4ebe8; --muted:#9aaaa4; --line:#2f3b37;
+  --pine:#7fc0a9; --pine-soft:#22332e; --rescue:#f08a5b; --rescue-soft:#3a251c;
+  --ok:#74c891; --ok-soft:#1f3326; --warn:#e4b052; --warn-soft:#3a2f1a; --bad:#ec8a8a; --bad-soft:#3b2222;
+  --info:#93abe0; --info-soft:#232c40; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.65}
+.wrap{max-width:1000px;margin:0 auto;padding-inline:16px;padding-block:28px 80px}
+header h1{font-family:var(--display);font-size:1.75rem;line-height:1.3;margin:0 0 6px;text-wrap:balance}
+header p{margin:0 0 6px;color:var(--muted);max-width:68ch}
+.papers{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:10px}
+.papers span{font-family:var(--mono);font-size:.75rem;border:1px solid var(--line);border-radius:4px;padding:0 6px;background:var(--surface);color:var(--muted)}
+.papers b{color:var(--ink);font-weight:500}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);margin-inline:-16px;padding:10px 16px;margin-top:20px}
+.bar-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.progress{flex:1 1 240px;min-width:0}
+.ptext{font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.ptext b{color:var(--ink)}
+.track{height:6px;background:var(--line);border-radius:3px;overflow:hidden;display:flex;margin-top:4px}
+.track span{height:100%;transition:width .3s}
+nav.toc{display:flex;flex-wrap:wrap;gap:6px}
+nav.toc a{font-size:.8rem;color:var(--pine);text-decoration:none;border:1px solid var(--line);border-radius:4px;padding:1px 8px;background:var(--surface);font-variant-numeric:tabular-nums}
+nav.toc a:hover,nav.toc a:focus-visible{border-color:var(--pine)}
+nav.toc a.done{background:var(--pine-soft)}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chipbtn{font:inherit;font-size:.82rem;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:3px 11px;cursor:pointer}
+.chipbtn[aria-pressed="true"]{background:var(--pine);border-color:var(--pine);color:var(--bg)}
+.status{font-size:.8rem;color:var(--muted)}
+.status.err{color:var(--bad)}
+section.zone{margin-top:38px;scroll-margin-top:140px}
+.zhead{border-bottom:2px solid var(--ink);padding-bottom:6px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.zhead .znum{font-family:var(--mono);font-size:.8rem;color:var(--rescue);font-weight:500;letter-spacing:.04em}
+.zhead h2{font-family:var(--display);font-size:1.25rem;margin:0}
+.zhead .zcount{margin-left:auto;font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.zintro{color:var(--muted);font-size:.9rem;margin:8px 0 0;max-width:72ch}
+.bulk{margin-top:10px}
+.bulk button{font:inherit;font-size:.82rem;border:1px solid var(--ok);color:var(--ok);background:var(--surface);border-radius:5px;padding:4px 12px;cursor:pointer}
+.bulk button:disabled{opacity:.5;cursor:default}
+.item{border-bottom:1px solid var(--line);padding:16px 0;display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:18px}
+.item.hide{display:none}
+.item h3{margin:0;font-family:var(--mono);font-size:1rem;font-weight:500;word-break:break-word}
+.def{margin:2px 0 8px;font-weight:500}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.tag{font-size:.75rem;border-radius:4px;padding:1px 7px;background:var(--pine-soft);color:var(--pine);white-space:nowrap;font-variant-numeric:tabular-nums}
+.tag.tier{background:var(--info-soft);color:var(--info)}
+.tag.up{background:var(--rescue-soft);color:var(--rescue);font-weight:700}
+.tag.excl{background:var(--bad-soft);color:var(--bad)}
+.tag.low{background:var(--warn-soft);color:var(--warn)}
+.ev{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:.88rem}
+.ev li{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:8px}
+.ev .sid{font-family:var(--mono);font-size:.8rem;color:var(--rescue);padding-top:1px}
+.ev .on{font-family:var(--mono);font-size:.82rem}
+.ev .od{color:var(--muted);overflow-wrap:anywhere}
+.ev .nt{overflow-wrap:anywhere}
+.ev .st{font-size:.72rem;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:0 4px;margin-left:4px;white-space:nowrap}
+details.more{font-size:.85rem;margin-top:6px}
+details.more summary{cursor:pointer;color:var(--pine)}
+.review{display:flex;flex-direction:column;gap:8px;min-width:0}
+.review .lbl{font-size:.75rem;color:var(--muted);letter-spacing:.04em}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.seg.c3{grid-template-columns:repeat(3,1fr)}
+.seg button{font:inherit;font-size:.8rem;padding:5px 4px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:5px;cursor:pointer;line-height:1.3}
+.seg button:hover{border-color:var(--muted)}
+.seg button:focus-visible,.chipbtn:focus-visible,textarea:focus-visible,.bulk button:focus-visible{outline:2px solid var(--rescue);outline-offset:1px}
+.seg button[aria-pressed="true"]{font-weight:700}
+.seg button[aria-pressed="true"].g{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.seg button[aria-pressed="true"].b{background:var(--info-soft);border-color:var(--info);color:var(--info)}
+.seg button[aria-pressed="true"].r{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.seg button[aria-pressed="true"].y{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
+.seg button[aria-pressed="true"].p{background:var(--pine);border-color:var(--pine);color:var(--bg)}
+textarea{font:inherit;font-size:.85rem;width:100%;min-height:54px;resize:vertical;border:1px solid var(--line);border-radius:5px;background:var(--surface);color:var(--ink);padding:6px 8px}
+.saved{font-size:.72rem;color:var(--muted);min-height:1em}
+.readonly .seg button,.readonly textarea,.readonly .bulk button{pointer-events:none;opacity:.7}
+.metatable{margin-top:12px;overflow-x:auto}
+.metatable table{border-collapse:collapse;font-size:.85rem;min-width:560px;width:100%}
+.metatable th,.metatable td{text-align:left;vertical-align:top;border-bottom:1px solid var(--line);padding:6px 8px}
+.metatable th{font-weight:500;color:var(--muted);font-size:.78rem;letter-spacing:.03em}
+.metatable td:first-child{font-family:var(--mono);font-size:.8rem;color:var(--rescue);white-space:nowrap}
+@media (max-width:700px){.item{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){.track span{transition:none}}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin-top:20px;border-bottom:2px solid var(--ink)}
+.tabs button{font:inherit;font-size:.95rem;font-weight:500;border:1px solid var(--line);border-bottom:none;background:var(--surface);color:var(--muted);border-radius:6px 6px 0 0;padding:7px 14px;cursor:pointer;margin-bottom:-2px}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs button:focus-visible{outline:2px solid var(--rescue);outline-offset:2px}
+.tabs .tc{font-family:var(--mono);font-size:.72rem;opacity:.75;margin-left:4px;font-variant-numeric:tabular-nums}
+.bar{margin-top:0}
+.qhead{display:flex;gap:10px;align-items:baseline}
+.qid{font-family:var(--mono);font-size:.8rem;color:var(--rescue);font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}
+.item h3{font-family:var(--body);font-size:1rem;font-weight:700}
+.mono{font-family:var(--mono);font-size:.82rem;overflow-wrap:anywhere}
+h3.mono{font-size:.95rem;font-weight:500}
+.tag.req{background:var(--ink);color:var(--bg)}
+.tag.cond{background:var(--warn-soft);color:var(--warn);white-space:normal}
+.tag.var{font-family:var(--mono);background:transparent;border:1px solid var(--line);color:var(--muted)}
+.t-CORE{background:var(--ok-soft)!important;color:var(--ok)!important}
+.t-IMPORTANT{background:var(--info-soft)!important;color:var(--info)!important}
+.t-OPTIONAL{background:var(--pine-soft)!important;color:var(--pine)!important}
+.t-RESEARCH_ONLY{background:var(--warn-soft)!important;color:var(--warn)!important}
+.t-NEW{background:var(--rescue-soft)!important;color:var(--rescue)!important}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 6px}
+.chips span{font-size:.78rem;border:1px solid var(--line);border-radius:4px;padding:0 6px;background:var(--surface)}
+.chips code{font-family:var(--mono);font-size:.74rem;color:var(--rescue);margin-right:3px}
+.chips span.unk{color:var(--muted);border-style:dashed}
+.chips span.prop{border-color:var(--rescue);background:var(--rescue-soft)}
+.chips span.prop em{font-style:normal;font-size:.68rem;color:var(--rescue);margin-left:4px}
+.qtype{font-size:.85rem;color:var(--muted);margin:2px 0 6px}
+.qnote{font-size:.86rem;margin:4px 0 0;padding-left:10px;border-left:2px solid var(--warn);overflow-wrap:anywhere}
+dl{margin:6px 0 0;display:grid;grid-template-columns:5em minmax(0,1fr);gap:3px 10px;font-size:.88rem}
+dt{color:var(--muted)} dd{margin:0;overflow-wrap:anywhere}
+.flow-wrap{margin-top:20px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px}
+.flow-wrap .lbl{font-size:.75rem;color:var(--muted);letter-spacing:.04em;margin:0 0 8px}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.fnode{display:flex;flex-direction:column;text-decoration:none;color:var(--ink);font-size:.82rem;border-radius:6px;padding:5px 9px;border:1px solid var(--line);max-width:150px}
+.fnode b{font-family:var(--mono);font-size:.74rem;font-weight:500}
+.fnode small{font-size:.66rem;color:var(--muted);line-height:1.3}
+.fnode.m{background:var(--pine-soft)} .fnode.m b{color:var(--pine)}
+.fnode.p{background:var(--info-soft)} .fnode.p b{color:var(--info)}
+.fnode.r{background:var(--rescue-soft)} .fnode.r b{color:var(--rescue)}
+.fnode:hover,.fnode:focus-visible{border-color:var(--ink);outline:none}
+.farrow{color:var(--muted);font-size:.8rem}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:.78rem;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.legend i.m{background:var(--pine)} .legend i.p{background:var(--info)} .legend i.r{background:var(--rescue)}
+.branches{margin:10px 0 0;padding-left:1.2em;font-size:.85rem;display:flex;flex-direction:column;gap:2px}
+.tag.chg{background:var(--ok-soft);color:var(--ok);font-weight:700;white-space:normal;box-shadow:inset 0 0 0 1px var(--ok)}
+.v2{padding:8px 12px;border-left:3px solid var(--pine);background:var(--pine-soft)}
+.confirm{margin-top:20px;padding:14px 16px;border:1px solid var(--warn);border-left-width:4px;background:var(--warn-soft);border-radius:6px}
+.confirm h2{margin:0 0 4px;font-size:1.05rem}
+.confirm ol{margin:8px 0 0;padding-left:1.4em;display:grid;gap:10px}
+.confirm li p{margin:2px 0 0;font-size:.88rem;overflow-wrap:anywhere}
+.confirm a{color:var(--ink);font-weight:700}
+.cstate{font-size:.75rem;color:var(--ok);font-weight:700}
+.refs{margin-top:8px;font-size:.82rem}
+.refs summary{cursor:pointer;color:var(--info);font-weight:500}
+.refs summary span{color:var(--muted);font-weight:400;margin-left:6px}
+.refs ol{margin:6px 0 0;padding-left:1.2em;display:grid;gap:4px;color:var(--muted)}
+.refs li{overflow-wrap:anywhere}
+.refs li b{color:var(--ink);font-family:var(--mono);font-weight:500}
+.refs a{color:var(--info)}
+.allrefs{margin:12px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+.osrc,.rnone{font-size:.8rem;color:var(--muted);margin:6px 0 0}
+/* charts */
+.chartbox{margin:10px 0 6px;padding:12px;border:1px solid var(--line);border-radius:6px;background:var(--surface);position:relative;display:grid;gap:6px}
+.cwrap{position:relative;height:220px;min-width:0}
+.cwrap.tall{height:300px}
+.ctitle{margin:4px 0 0;font-size:.82rem;font-weight:700;color:var(--ink)}
+.cnote{margin:0;font-size:.8rem;color:var(--muted)}
+.sim{justify-self:end;font-size:.7rem;color:var(--warn);background:var(--warn-soft);border-radius:3px;padding:1px 6px}
+/* /charts */
+.item{grid-template-columns:minmax(0,1fr)}
+.zcount{display:none}
+/* dashboard grid */
+.wrap:has(#pane-dash:not([hidden])){max-width:1320px}
+.dgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+.item.dcard{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--surface);display:block}
+.dcard .chartbox{border:0;padding:0;margin:8px 0 4px;background:none}
+.dcard dl{font-size:.82rem}
+@media (max-width:1050px){.dgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:680px){.dgrid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="wrap">
+<header>
+  <h1>野外救援品質登錄：第一線問卷與監測儀表板規格</h1>
+  <p>本規格把同一套資料分成兩部分：第一線救援人員填寫的「問卷」，以及由資料庫自動計算的「監測儀表板」。問卷依救援流程排序，並依前面的答案自動跳題；另有一部分資料由系統帶入、自動推算或由外部單位匯入，第一線不必填寫，列於第三個分頁。</p>
+  <p>題目與指標以 26 篇國際野外救援與山域醫療文獻為依據，每一題可展開查看參考文獻；選項另有來源者（消防機關救護紀錄表、專家審定）另行標註。</p>
+</header>
+
+<details class="refs allrefs"><summary>本資料庫依據的 26 篇文獻（每題卡片也可展開各自的文獻）</summary><ol id="allrefs"></ol></details>
+
+<div class="tabs" role="tablist" aria-label="分頁">
+  <button role="tab" id="tab-form" aria-controls="pane-form" aria-selected="true" data-tab="form">第一線問卷</button>
+  <button role="tab" id="tab-dash" aria-controls="pane-dash" aria-selected="false" data-tab="dash">監測儀表板</button>
+  <button role="tab" id="tab-other" aria-controls="pane-other" aria-selected="false" data-tab="other">不用填的資料</button>
+</div>
+
+<div class="bar"><nav class="toc" id="toc" aria-label="區塊"></nav></div>
+
+<main>
+  <section id="pane-form" role="tabpanel" aria-labelledby="tab-form"></section>
+  <section id="pane-dash" role="tabpanel" aria-labelledby="tab-dash" hidden></section>
+  <section id="pane-other" role="tabpanel" aria-labelledby="tab-other" hidden></section>
+</main>
+</div>
+
+<script>
+const DATA = {"sections": [{"sid": "M1", "table": "任務", "title": "受理、派遣與事故概況", "who": "勤務／指揮中心", "when": "受理報案時", "cond": "", "questions": [{"id": "q_M1-1", "qid": "M1-1", "var": "Time_of_Callout", "prompt": "接獲報案的時間", "show_if": "", "note": "時間鏈", "aux": false, "tier": "CORE", "req": "必填", "defn": "報案/求救時間", "evidence": "3/26 篇", "options": [], "proposed": [], "type": "時間（日期＋時刻）", "multi": false, "changed": "", "refs": ["S15", "S21", "S40"], "ref_note": "", "opt_source": ""}, {"id": "q_M1-2", "qid": "M1-2", "var": "Caller_Type", "prompt": "報案人是誰？", "show_if": "", "note": "", "aux": false, "tier": "OPTIONAL", "req": "選填", "defn": "報案者身分", "evidence": "1/26 篇", "options": [["1", "本人"], ["2", "同行者"], ["3", "留守人"], ["4", "山屋工作人員"], ["5", "其他非現場第三人"], ["6", "其他公務單位"], ["99", "不明"]], "proposed": [], "type": "", "multi": false, "changed": "", "refs": ["S15"], "ref_note": "", "opt_source": "專家審定"}, {"id": "q_M1-3", "qid": "M1-3", "var": "Callout_Reason", "prompt": "報案原因", "show_if": "", "note": "「遺體搬運」時，傷患區只填基本資料與死亡相關題", "aux": false, "tier": "CORE", "req": "必填", "defn": "觸發救援請求之原因分類", "evidence": "3/26 篇", "options": [["1", "外傷"], ["2", "疾病"], ["3", "迷途"], ["4", "受困"], ["5", "逾時未歸"], ["6", "遺體搬運"], ["98", "其他"], ["99", "不明"]], "proposed": [], "type": "", "multi": false, "changed": "", "refs": ["S05", "S12", "S18"], "ref_note": "", "opt_source": ""}, {"id": "q_M1-4", "qid": "M1-4", "var": "Mission_Start_Time", "prompt": "第一梯次派遣時間", "show_if": "", "note": "與報案時間、出動時間（M3-1）都不同", "aux": false, "tier": "CORE", "req": "必填", "defn": "救援單位受理派遣、任務正式啟動之時間（與報案時間 Time_of_Callout 不同）", "evidence": "2/26 篇", "options": [], "proposed": [], "type": "時間（日期＋時刻）", "multi": false, "changed": "", "refs": ["S01", "S14"], "ref_note": "", "opt_source": ""}, {"id": "q_M1-5", "qid": "M1-5", "var": "Incident_Date_Time", "prompt": "事故發生時間", "show_if": "", "note": "時間鏈；常為推估，見下一題", "aux": false, "tier": "CORE", "req": "必填", "defn": "事故發生日期時間", "evidence": "5/26 篇", "options": [], "proposed": [], "type": "時間（日期＋時刻）", "multi": false, "changed": "", "refs": ["S01", "S12", "S14", "S15", "S18"], "ref_note": "", "opt_source": ""}, {"id": "q_M1-6", "qid": "M1-6", "var": "+Incident_Time_Estimated", "prompt": "上題的事故時間是否為推估？", "show_if": "", "note": "分析事發→報案延遲時需排除或標註", "aux": true, "tier": "輔助", "req": "輔助欄位", "defn": "", "evidence": "", "options": [["1", "是"], ["2", "否"], ["99", "不明"]], "proposed": [], "type": "", "multi": false, "changed": "", "refs": ["S01", "S12", "S14", "S15", "S18"], "ref_note": "本專案新設欄位，參考上層變項 Incident_Date_Time 的文獻；S21 將事發時間（QI1）與報案時間（QI2）分開記錄；推估標記為本專案新設", "opt_source": ""}, {"id": "q_M1-7", "qid": "M1-7", "var": "Weather_Condition", "prompt": "事故當時天候（可複選）", "show_if": "", "note": "", "aux": false, "tier": "IMPORTANT", "req": "建議填", "defn": "事故發生時之天氣狀況", "evidence": "2/26 篇", "options": [["1", "無特殊天候"], ["2", "降雨"], ["3", "雷雨"], ["4", "起霧／能見度差"], ["5", "強風"], ["6", "降雪／結冰"], ["7", "高溫"], ["8", "低溫"], ["99", "不明"]], "proposed": [], "type": "", "multi": true, "changed": "", "refs": ["S01", "S15"], "ref_note": "", "opt_source": ""}]}, {"sid": "P1", "table": "傷患（每人一份）", "title": "當事人基本資料", "who": "勤務中心或帶隊官", "when": "報案時即可先填，到場後補正", "cond": "每位當事人各填一份，含失蹤未尋獲者與未受傷者", "questions": [{"id": "q_P1-1", "qid": "P1-1", "var": "Age", "prompt": "年齡", "show_if": "", "note": "不確定可填估計值", "aux": false, "tier": "CORE", "req": "必填", "defn": "患者/受害者年齡", "evidence": "12/26 篇", "options": [], "proposed": [], "type": "數值（歲）", "multi": false, "changed": "", "refs": ["S01", "S02", "S14", "S15", "S17", "S18", "S34", "S35", "S40", "S42", "S45", "S47"], "ref_note": "", "opt_source": ""}, {"id": "q_P1-2", "qid": "P1-2", "var": "Sex", "prompt": "性別", "show_if": "", "note": "", "aux": false, "tier": "CORE", "req": "必填", "defn": "患者/受害者性別", "evidence": "15/26 篇", "options": [["1", "男"], ["2", "女"], ["99", "不明"]], "proposed": [], "type": "", "multi": false, "changed": "", "refs": ["S01", "S14", "S15", "S17", "S18", "S19", "S33", "S34", "S35", "S37", "S40", "S42", "S45", "S46", "S47"], "ref_note": "", "opt_source": ""}, {"id": "q_P1-3", "qid": "P1-3", "var": "Nationality", "prompt": "國籍", "show_if": "", "note": "", "aux": false, "tier": "OPTIONAL", "req": "選填", "defn": "患者國籍", "evidence": "2/26 篇", "options": [], "proposed": [], "type": "國籍（下拉選單）", "multi": false, "changed": "", "refs": ["S19", "S35"], "ref_note": "", "opt_source": ""}, {"id": "q_P1-4", "qid": "P1-4", "var": "Residence_Origin", "prompt": "居住地（本地／外縣市／國外）", "show_if": "", "note": "", "aux": false, "tier": "OPTIONAL", "req": "選填", "defn": "患者居住地（本地/外縣市/國際），與國籍分開記錄", "evidence": "1/26 篇", "options": [["1", "本地"], ["2", "外縣市"], ["3", "國外"], ["99", "不明"]], "proposed": [], "type": "", "multi": false, "changed": "", "refs": ["S33"], "ref_note": "", "opt_source": ""}, {"id": "q_P1-5", "qid": "P1-5", "var": "Prior_Experience_Level", "prompt": "是否曾完成同等級以上的行程？", "show_if": "", "note": "例如：曾走過百岳、曾溯過同級溪谷；不問年資", "aux": false, "tier": "IMPORTANT", "req": "建議填", "defn": "患者從事該活動之既往經驗程度", "evidence": "1/26 篇", "options": [["1", "是"], ["2", "否"], ["99", "不明"]], "proposed": [], "type": "", "multi": false, "changed": "", "refs": ["S36"], "ref_note": "", "opt_source": "專家審定；依 S36 既往經驗改寫"}]}, {"sid": "M2", "table": "任務", "title": "當事人團體與同行者", "who": "帶隊官或隊長", "when": "抵達現場後", "cond": "", "questions": [{"id": "q_M2-1", "qid": "M2-1", "var": "Activity_Type", "prompt": "當事人事發時從事的活動", "show_if": "", "note": "", "aux": false, "tier": "CORE", "req": "必填", "defn": "事發時從事之戶外活動類型", "evidence": "12/26 篇", "options": [["1", "通勤／交通"], ["2", "郊山單日行程"], ["3", "中級山／百岳單攻"], ["4", "多日山屋"], ["5", "多日重裝野營"], ["6", "越野跑"], ["7", "溯溪／溪降"], ["8", "樹攀"], ["9", "岩攀"], ["10", "雪地"], ["11", "採集／狩獵"], ["12", "施工"], ["13", "其他工作需求"], ["98", "其他"], ["99", "不明"]], "proposed": [], "type": "", "multi": false, "changed": "", "refs": ["S05", "S09", "S14", "S17", "S18", "S33", "S35", "S37", "S40", "S45", "S46", "S47"], "ref_note": "", "opt_source": "專家審定"}, {"id": "q_M2-2", "qid": "M2-2", "var": "+Trip_Description", "prompt": "行程名稱", "show_if": "", "note": "例如：玉山主峰單攻、七星山三進三出", "aux": true, "tier": "輔助", "req": "輔助欄位", "defn": "", "evidence": "", "options": [], "proposed": [], "type": "文字", "multi": false, "changed": "", "refs": [], "ref_note": "專家審定，無直接文獻", "opt_source": ""}, {"id": "q_M2-3", "qid": "M2-3", "var": "Solo_vs_Group", "prompt": "單獨行動或團體？", "show_if": "", "note": "", "aux": false, "tier": "IMPORTANT", "req": "建議填", "defn": "單獨或團體活動", "evidence": "1/26 篇", "options": [["1", "獨攀"], ["2", "團隊"], ["99", "不明"]], "proposed": [], "type": "", "multi": false, "changed": "", "refs": ["S15"], "ref_note": "", "opt_source": "專家審定"}, {"id": "q_M2-4", "qid": "M2-4", "var": "+Group_Size", "prompt": "同行人數（含當事人）", "show_if": "M2-3＝團隊", "note": "", "aux": true, "tier": "輔助", "req": "輔助欄位", "defn": "", "evidence": "", "options": [], "proposed": [], "type": "數值（人）", "multi": false, "changed": "", "refs": ["S36"], "ref_note": "本專案新設欄位，參考上層變項 Group_Size_and_Leadership 的文獻；由同一變項拆出", "opt_source": ""}, {"id": "q_M2-5", "qid": "M2-5", "var": "+Group_Leader_Qualified", "prompt": "是否有合格領隊？", "show_if": "M2-3＝團隊", "note": "由填寫者判斷，不另定義", "aux": true, "tier": "輔助", "req": "輔助欄位", "defn": "", "evidence": "", "options": [["1", "是"], ["2", "否"], ["99", "不明"]], "proposed": [], "type": "", "multi": false, "changed": "", "refs": ["S36"], "ref_note": "本專案新設欄位，參考上層變項 Group_Size_and_Leadership 的文獻；由同一變項拆出", "opt_source": ""}, {"id": "q_M2-6", "qid": "M2-6", "var": "Group_Affiliation", "prompt": "團體類型", "show_if": "M2-3＝團隊", "note": "", "aux": false, "tier": "OPTIONAL", "req": "選填", "defn": "患者所屬之團體類型", "evidence": "1/26 篇", "options": [["1", "校園社團"], ["2", "校外社團"], ["3", "主揪熟識組團"], ["4", "主揪非熟識組團"], ["5", "旅行社"], ["98", "其他"], ["99", "不明"]], "proposed": [], "type": "", "multi": false, "changed": "", "refs": ["S46"], "ref_note": "", "opt_source": "專家審定"}, {"id": "q_M2-7", "qid": "M2-7", "var": "Travel_Mode", "prompt": "事發當下的移動狀態", "show_if": "", "note": "", "aux": false, "tier": "OPTIONAL", "req": "選填", "defn": "事發當下移動狀態", "evidence": "2/26 篇", "options": [["1", "上升"], ["2", "下降"], ["3", "稜線"], ["4", "休息"], ["5", "山屋內"], ["99", "不明"]], "proposed": [], "type": "", "multi": false, "changed": "", "refs": ["S15", "S36"], "ref_note": "", "opt_source": "專家審定"}, {"id": "q_M2-8", "qid": "M2-8", "var": "Day_of_Trip", "prompt": "事發時為行程第幾天", "show_if": "", "note": "有入山日期時可由系統推算", "aux": false, "tier": "CORE", "req": "必填", "defn": "事件發生於行程/課程之第幾天", "evidence": "1/26 篇", "options": [], "proposed": [], "type": "數值（天）", "multi": false, "changed": "", "refs": ["S37"], "ref_note": "", "opt_source": ""}, {"id": "q_M2-9", "qid": "M2-9", "var": "Companion_Rescue_Performed", "prompt": "救援隊抵達前，同行者是否已做救援行為？", "show_if": "M2-3＝團隊", "note": "", "aux": false, "tier": "IMPORTANT", "req": "建議填", "defn": "專業救援抵達前由同行者完成之救援行為", "evidence": "2/26 篇", "options": [["1", "是"], ["2", "否"], ["99", "不明"]], "proposed": [], "type": "", "multi": false, "changed": "", "refs": ["S29", "S36"], "ref_note": "", "opt_source": ""}, {"id": "q_M2-10", "qid": "M2-10", "var": "+Companion_Medical_Level", "prompt": "同行者最高醫療能力", "show_if": "M2-3＝團隊", "note": "依等級由低到高排", "aux": true, "tier": "輔助", "req": "輔助欄位", "defn": "", "evidence": "", "options": [["1", "無"], ["2", "WFA"], ["3", "WFR"], ["4", "EMT-1"], ["5", "EMT-2"], ["6", "EMT-P"], ["7", "護理師"], ["8", "醫師"], ["98", "其他"], ["99", "不明"]], "proposed": [], "type": "", "multi": false, "changed": "", "refs": ["S36"], "ref_note": "本專案新設欄位，參考上層變項 First_Aid_Training_Level 的文獻；S36 量化同伴急救能力；等級選項經專家審定", "opt_source": "專家審定"}]}, {"sid": "M3", "table": "任務", "title": "出勤、搜索與事故地點", "who": "帶隊官或隊長", "when": "任務進行中／結束後", "cond": "", "questions": [{"id": "q_M3-1", "qid": "M3-1", "var": "+Time_First_Team_Deployed", "prompt": "第一梯次救援人員出動的時間", "show_if": "", "note": "時間鏈", "aux": true, "tier": "輔助", "req": "輔助欄位", "defn": "", "evidence": "", "options": [], "proposed": [], "type": "時間（日期＋時刻）", "multi": false, "changed": "", "refs": ["S15", "S21", "S40"], "ref_note": "本專案新設欄位，參考上層變項 Time_of_Callout 的文獻；時間鏈概念參考 S08 四段時間鏈、S21 QI1–3；此時間點經專家審定", "opt_source": ""}, {"id": "q_M3-2", "qid": "M3-2", "var": "Rescuer_Safety_Assessment", "prompt": "出發前對救援人員自身風險的評估", "show_if": "", "note": "低／中／高／未評估＋防護措施文字", "aux": false, "tier": "IMPORTANT", "req": "建議填", "defn": "任務中對救援人員自身風險之評估與記錄", "evidence": "1/26 篇", "options": [["1", "低風險"], ["2", "中風險"], ["3", "高風險"], ["4", "未評估"], ["99", "不明"]], "proposed": [], "type": "", "multi": false, "changed": "", "refs": ["S22"], "ref_note": "", "opt_source": ""}, {"id": "q_M3-3", "qid": "M3-3", "var": "+Search_Activated", "prompt": "是否啟動搜索？", "show_if": "", "note": "", "aux": true, "tier": "輔助", "req": "輔助欄位", "defn": "", "evidence": "", "options": [["1", "是"], ["2", "否"], ["99", "不明"]], "proposed": [], "type": "", "multi": false, "changed": "", "refs": [], "ref_note": "專家審定，無直接文獻", "opt_source": ""}, {"id": "q_M3-4", "qid": "M3-4", "var": "Rescue_Mode", "prompt": "搜索與尋獲方式（可複選）", "show_if": "M3-3＝是", "note": "搜索過程用過的所有方式；最後是哪個方法找到人記在 M3-8", "aux": false, "tier": "CORE", "req": "必填", "defn": "地面或空中救援（大分類）", "evidence": "4/26 篇", "options": [["1", "地面搜索（目視）"], ["2", "直升機"], ["3", "無人機／空拍"], ["4", "搜救犬"], ["5", "熱顯像儀"], ["6", "生命探測器"], ["7", "電子信標"], ["8", "手機定位"], ["9", "聲音"], ["10", "挖掘"], ["98", "其他"], ["99", "不明"]], "proposed": [], "type": "", "multi": true, "changed": "", "refs": ["S02", "S12", "S42", "S46"], "ref_note": "", "opt_source": "專家審定"}, {"id": "q_M3-5", "qid": "M3-5", "var": "First_On_Scene", "prompt": "最先抵達現場的是誰？", "show_if": "", "note": "含同行者、其他山友", "aux": false, "tier": "CORE", "req": "必填", "defn": "最先抵達事故現場之救援單位類別", "evidence": "1/26 篇", "options": [["1", "同行者"], ["2", "其他山友／路人"], ["3", "民間搜救團體"], ["4", "消防"], ["5", "國家公園／林業保育人員"], ["6", "警察"], ["7", "空勤直升機"], ["98", "其他"], ["99", "不明"]], "proposed": [], "type": "", "multi": false, "changed": "", "refs": ["S08"], "ref_note": "", "opt_source": ""}, {"id": "q_M3-6", "qid": "M3-6", "var": "Victim_Location_Status", "prompt": "任務結束時，當事人的尋獲狀態", "show_if": "", "note": "決定 M3-7 與救助區、傷患評估區是否出現", "aux": false, "tier": "CORE", "req": "必填", "defn": "受困者於任務結束時之尋獲與脫困狀態", "evidence": "1/26 篇", "options": [["1", "未定位"], ["2", "已定位未脫困"], ["3", "已定位已脫困"], ["4", "現場無受困者（誤報或已自行脫困）"], ["99", "不明"]], "proposed": [], "type": "", "multi": false, "changed": "", "refs": ["S29"], "ref_note": "", "opt_source": "專家審定"}, {"id": "q_M3-7", "qid": "M3-7", "var": "+Time_Victim_Located", "prompt": "發現當事人的時間", "show_if": "M3-6＝已定位", "note": "時間鏈；看到或確定位置即算，尚未接觸", "aux": true, "tier": "輔助", "req": "輔助欄位", "defn": "", "evidence": "", "options": [], "proposed": [], "type": "時間（日期＋時刻）", "multi": false, "changed": "", "refs": ["S15", "S21", "S40"], "ref_note": "本專案新設欄位，參考上層變項 Time_of_Rescue_Team_Arrival 的文獻；時間鏈概念參考 S08、S21；此時間點經專家審定", "opt_source": ""}, {"id": "q_M3-8", "qid": "M3-8", "var": "Location_Method", "prompt": "最終尋獲方式（單選）", "show_if": "M3-6＝已定位", "note": "最後找到當事人的那一個方法", "aux": false, "tier": "CORE", "req": "必填", "defn": "尋獲受困者所使用之方法", "evidence": "1/26 篇", "options": [["1", "地面搜索（目視）"], ["2", "直升機"], ["3", "無人機／空拍"], ["4", "搜救犬"], ["5", "熱顯像儀"], ["6", "生命探測器"], ["7", "電子信標"], ["8", "手機定位"], ["9", "聲音"], ["10", "挖掘"], ["98", "其他"], ["99", "不明"]], "proposed": [], "type": "", "multi": false, "changed": "", "refs": ["S29"], "ref_note": "", "opt_source": "與 M3-4 搜索與尋獲方式同一份清單"}, {"id": "q_M3-9", "qid": "M3-9", "var": "Incident_Location", "prompt": "事故地點（管理分區或路線名；可附 GPS 座標）", "show_if": "", "note": "沒找到人的任務填「最後已知位置」；座標可由系統帶入手機定位", "aux": false, "tier": "CORE", "req": "必填", "defn": "事故發生地點（管理分區／路線名／行政區；可行時加 GPS 座標）", "evidence": "3/26 篇", "options": [], "proposed": [], "type": "文字", "multi": false, "changed": "", "refs": ["S33", "S35", "S40"], "ref_note": "", "opt_source": ""}, {"id": "q_M3-10", "qid": "M3-10", "var": "Elevation", "prompt": "事故地點海拔（公尺）", "show_if": "", "note": "有座標時可由系統自動帶入", "aux": false, "tier": "CORE", "req": "必填", "defn": "事故發生地點海拔", "evidence": "3/26 篇", "options": [], "proposed": [], "type": "數值（公尺）", "multi": false, "changed": "", "refs": ["S01", "S05", "S47"], "ref_note": "", "opt_source": ""}, {"id": "q_M3-11", "qid": "M3-11", "var": "Route_Type", "prompt": "事故時是否在正式路線上？", "show_if": "", "note": "", "aux": false, "tier": "IMPORTANT", "req": "建議填", "defn": "事故發生之路線/區域類型（如主線vs副線）", "evidence": "2/26 篇", "options": [["1", "主線"], ["2", "支線"], ["3", "探勘路線"], ["4", "偏離路線"], ["99", "不明"]], "proposed": [], "type": "", "multi": false, "changed": "", "refs": ["S12", "S35"], "ref_note": "", "opt_source": "專家審定"}, {"id": "q_M3-12", "qid": "M3-12", "var": "Site_Accessibility", "prompt": "事故現場可及性", "show_if": "", "note": "", "aux": false, "tier": "CORE", "req": "必填", "defn": "事故現場可及性分級（綜合地形、水域、是否需垂降等技術能力）", "evidence": "1/26 篇", "options": [["1", "容易"], ["2", "中等"], ["3", "困難"], ["4", "極困難"], ["99", "不明"]], "proposed": [], "type": "", "multi": false, "changed": "", "refs": ["S42"], "ref_note": "", "opt_source": "專家審定"}, {"id": "q_M3-13", "qid": "M3-13", "var": "Environment_Type", "prompt": "抵達事故現場所需地形技術（可複選）", "show_if": "", "note": "描述「到得了現場」需要的技術；救助當事人用的技術記在 M4-3", "aux": false, "tier": "OPTIONAL", "req": "選填", "defn": "事發環境大分類", "evidence": "1/26 篇", "options": [["1", "無特別技術"], ["2", "攀登"], ["3", "垂降"], ["4", "水域"], ["5", "雪地"], ["6", "繩索拖拉"], ["98", "其他"], ["99", "不明"]], "proposed": [], "type": "", "multi": true, "changed": "", "refs": ["S14"], "ref_note": "", "opt_source": "專家審定"}]}, {"sid": "M4", "table": "任務", "title": "救助", "who": "帶隊官或隊長", "when": "救助完成後", "cond": "M3-6 尋獲狀態＝已定位", "questions": [{"id": "q_M4-1", "qid": "M4-1", "var": "+Rescue_Activated", "prompt": "是否啟動救助？", "show_if": "", "note": "", "aux": true, "tier": "輔助", "req": "輔助欄位", "defn": "", "evidence": "", "options": [["1", "是"], ["2", "否"]], "proposed": [], "type": "", "multi": false, "changed": "", "refs": [], "ref_note": "專家審定，無直接文獻", "opt_source": ""}, {"id": "q_M4-2", "qid": "M4-2", "var": "+Time_Rescue_Activated", "prompt": "啟動救助的時間", "show_if": "M4-1＝是", "note": "時間鏈", "aux": true, "tier": "輔助", "req": "輔助欄位", "defn": "", "evidence": "", "options": [], "proposed": [], "type": "時間（日期＋時刻）", "multi": false, "changed": "", "refs": ["S15", "S21", "S40"], "ref_note": "本專案新設欄位，參考上層變項 Time_of_Rescue_Team_Arrival 的文獻；時間鏈概念參考 S08、S21；此時間點經專家審定", "opt_source": ""}, {"id": "q_M4-3", "qid": "M4-3", "var": "+Rescue_Technique", "prompt": "救助技術（可複選）", "show_if": "M4-1＝是", "note": "「抵達現場」的地形技術記在 M3-13", "aux": true, "tier": "輔助", "req": "輔助欄位", "defn": "", "evidence": "", "options": [["1", "繩索拖拉"], ["2", "破壞／切割"], ["3", "吊掛"], ["4", "水域"], ["98", "其他"], ["99", "不明"]], "proposed": [], "type": "", "multi": true, "changed": "", "refs": [], "ref_note": "專家審定，無直接文獻", "opt_source": "專家審定"}, {"id": "q_M4-4", "qid": "M4-4", "var": "Time_of_Rescue_Team_Arrival", "prompt": "救援人員接觸當事人的時間", "show_if": "", "note": "時間鏈", "aux": false, "tier": "CORE", "req": "必填", "defn": "救援隊抵達現場時間", "evidence": "3/26 篇", "options": [], "proposed": [], "type": "時間（日期＋時刻）", "multi": false, "changed": "", "refs": ["S15", "S21", "S40"], "ref_note": "", "opt_source": ""}, {"id": "q_M4-5", "qid": "M4-5", "var": "+Time_of_Extrication", "prompt": "當事人脫困的時間", "show_if": "M4-1＝是", "note": "時間鏈；也是「救助結束」時間", "aux": true, "tier": "輔助", "req": "輔助欄位", "defn": "", "evidence": "", "options": [], "proposed": [], "type": "時間（日期＋時刻）", "multi": false, "changed": "", "refs": ["S05", "S08"], "ref_note": "本專案新設欄位，參考上層變項 Time_of_Scene_Departure 的文獻；時間鏈概念參考 S08、S21；此時間點經專家審定", "opt_source": ""}]}, {"sid": "P2", "table": "傷患（每人一份）", "title": "醫療評估", "who": "現場醫療人員", "when": "評估完成時", "cond": "M3-6 尋獲狀態＝已定位", "questions": [{"id": "q_P2-1", "qid": "P2-1", "var": "+Time_First_Assessment", "prompt": "初次評估的時間", "show_if": "", "note": "時間鏈", "aux": true, "tier": "輔助", "req": "輔助欄位", "defn": "", "evidence": "", "options": [], "proposed": [], "type": "時間（日期＋時刻）", "multi": false, "changed": "", "refs": ["S15", "S21", "S40"], "ref_note": "本專案新設欄位，參考上層變項 Time_of_Rescue_Team_Arrival 的文獻；時間鏈概念參考 S08、S21；此時間點經專家審定", "opt_source": ""}, {"id": "q_P2-2", "qid": "P2-2", "var": "Trauma_vs_Non_Trauma", "prompt": "傷病大類：外傷／疾病／無傷病", "show_if": "", "note": "決定後續題目分支", "aux": false, "tier": "CORE", "req": "必填", "defn": "事件/傷病大分類（創傷 vs 非創傷/疾病）", "evidence": "8/26 篇", "options": [["1", "外傷"], ["2", "疾病"], ["3", "死亡"], ["4", "無傷病"], ["99", "不明"]], "proposed": [], "type": "", "multi": false, "changed": "", "refs": ["S01", "S02", "S12", "S15", "S34", "S37", "S42", "S45"], "ref_note": "", "opt_source": ""}, {"id": "q_P2-3", "qid": "P2-3", "var": "Accident_Cause", "prompt": "事故機轉", "show_if": "P2-2＝外傷", "note": "", "aux": false, "tier": "CORE", "req": "必填", "defn": "事故直接原因/機轉", "evidence": "7/26 篇", "options": [["1", "同高度跌倒"], ["2", "高處墜落"], ["3", "失溫"], ["4", "雷擊"], ["5", "雪崩掩埋"], ["6", "高溫"], ["7", "落石"], ["8", "碰撞"], ["9", "迷途"], ["10", "蜂螫"], ["11", "蛇咬"], ["12", "其他動物攻擊"], ["98", "其他"], ["99", "不明"]], "proposed": [], "type": "", "multi": false, "changed": "", "refs": ["S01", "S02", "S17", "S33", "S34", "S35", "S40"], "ref_note": "", "opt_source": "專家審定"}, {"id": "q_P2-4", "qid": "P2-4", "var": "Body_Region", "prompt": "受傷部位（可複選）", "show_if": "P2-2＝外傷", "note": "", "aux": false, "tier": "CORE", "req": "必填", "defn": "受傷解剖部位", "evidence": "11/26 篇", "options": [["1", "頭臉"], ["2", "頸"], ["3", "胸"], ["4", "腹"], ["5", "背"], ["6", "骨盆"], ["7", "上肢"], ["8", "下肢"], ["9", "無外傷"], ["99", "不明"]], "proposed": [], "type": "", "multi": true, "changed": "", "refs": ["S01", "S02", "S08", "S09", "S14", "S18", "S34", "S35", "S40", "S42", "S45"], "ref_note": "", "opt_source": "專家審定"}, {"id": "q_P2-5", "qid": "P2-5", "var": "Injury_Type", "prompt": "外傷類型（可複選）", "show_if": "P2-2＝外傷", "note": "", "aux": false, "tier": "CORE", "req": "必填", "defn": "外傷類型/部位（S15為部位分類，S12為性質分類）", "evidence": "8/26 篇", "options": [["1", "擦挫傷"], ["2", "鈍挫傷／瘀傷"], ["3", "扭傷"], ["4", "撕裂傷"], ["5", "叮咬傷"], ["6", "穿刺傷"], ["7", "刮／割傷"], ["8", "閉鎖性骨折"], ["9", "開放性骨折"], ["10", "截肢"], ["11", "溺水"], ["12", "雷擊"], ["98", "其他"], ["99", "不明"]], "proposed": [], "type": "", "multi": true, "changed": "", "refs": ["S12", "S15", "S17", "S37", "S40", "S42", "S45", "S46"], "ref_note": "", "opt_source": "專家審定"}, {"id": "q_P2-6", "qid": "P2-6", "var": "+Special_Injury_Type", "prompt": "特殊外傷類型（可複選）", "show_if": "P2-2＝外傷", "note": "只問前兩題問不出來的項目", "aux": true, "tier": "輔助", "req": "輔助欄位", "defn": "", "evidence": "", "options": [["1", "頭部外傷"], ["2", "骨盆骨折"], ["3", "脊椎骨折"], ["4", "胸腹穿刺傷"], ["5", "內出血"], ["6", "大出血"], ["7", "生殖器／會陰部挫傷"], ["8", "蜂螫／蛇咬"], ["9", "以上皆無"], ["99", "不明"]], "proposed": [], "type": "", "multi": true, "changed": "", "refs": ["S17"], "ref_note": "本專案新設欄位，參考上層變項 TBI_Present 的文獻；由「是否合併 TBI」擴充；其餘項目經專家審定", "opt_source": "專家審定"}, {"id": "q_P2-7", "qid": "P2-7", "var": "Medical_Illness_Type", "prompt": "疾病類型", "show_if": "P2-2＝疾病", "note": "", "aux": false, "tier": "CORE", "req": "必填", "defn": "非外傷疾病類型", "evidence": "8/26 篇", "options": [["1", "心血管"], ["2", "神經"], ["3", "呼吸"], ["4", "腸胃"], ["5", "失溫"], ["6", "凍傷"], ["7", "熱傷害"], ["8", "高山症"], ["9", "過敏"], ["10", "力竭"], ["11", "脫水"], ["12", "低血糖／飢餓"], ["13", "精神（焦慮等）"], ["98", "其他"], ["99", "不明"]], "proposed": [], "type": "", "multi": false, "changed": "", "refs": ["S02", "S14", "S18", "S36", "S37", "S40", "S42", "S47"], "ref_note": "", "opt_source": "專家審定"}, {"id": "q_P2-8", "qid": "P2-8", "var": "Altitude_Illness_Type", "prompt": "高山症類型", "show_if": "P2-7＝高山症", "note": "", "aux": false, "tier": "CORE", "req": "必填", "defn": "高山病亞型", "evidence": "1/26 篇", "options": [["1", "急性高山病（AMS）"], ["2", "高海拔腦水腫（HACE）"], ["3", "高海拔肺水腫（HAPE）"], ["99", "不明"]], "proposed": [], "type": "", "multi": false, "changed": "", "refs": ["S12"], "ref_note": "", "opt_source": "專家審定"}, {"id": "q_P2-9", "qid": "P2-9", "var": "GCS", "prompt": "GCS（首次評估時）", "show_if": "P2-2≠無傷病", "note": "", "aux": false, "tier": "CORE", "req": "必填", "defn": "Glasgow Coma Scale（到院前與到院時分別記錄）", "evidence": "4/26 篇", "options": [], "proposed": [], "type": "數值（分 (3-15)）", "multi": false, "changed": "", "refs": ["S05", "S17", "S42", "S45"], "ref_note": "", "opt_source": ""}, {"id": "q_P2-10", "qid": "P2-10", "var": "Prehospital_SBP", "prompt": "收縮壓（首次評估時）", "show_if": "P2-2≠無傷病", "note": "低血壓（<90 mmHg）由此自動推算，不另設休克題", "aux": false, "tier": "IMPORTANT", "req": "建議填", "defn": "到院前收縮壓", "evidence": "2/26 篇", "options": [], "proposed": [], "type": "數值（mmHg）", "multi": false, "changed": "", "refs": ["S17", "S45"], "ref_note": "", "opt_source": ""}, {"id": "q_P2-11", "qid": "P2-11", "var": "+SpO2", "prompt": "SpO₂（首次評估時）", "show_if": "P2-2≠無傷病", "note": "", "aux": true, "tier": "輔助", "req": "輔助欄位", "defn": "", "evidence": "", "options": [], "proposed": [], "type": "數值（%）", "multi": false, "changed": "", "refs": [], "ref_note": "專家審定；26 篇未收集，屬臨床常規生命徵象", "opt_source": ""}, {"id": "q_P2-12", "qid": "P2-12", "var": "Severity_Code_0_5", "prompt": "嚴重度五級", "show_if": "", "note": "", "aux": false, "tier": "IMPORTANT", "req": "建議填", "defn": "含「未受傷」與「未尋獲」兩端之六級救援嚴重度分類", "evidence": "2/26 篇", "options": [["0", "未受傷"], ["1", "輕傷，生命徵象穩定"], ["2", "中度，有不穩定風險"], ["3", "重度，危及生命"], ["4", "死亡"], ["99", "不明"]], "proposed": [], "type": "", "multi": false, "changed": "", "refs": ["S02", "S46"], "ref_note": "", "opt_source": "專家審定"}]}, {"sid": "P3", "table": "傷患（每人一份）", "title": "現場處置", "who": "現場醫療人員", "when": "處置後", "cond": "", "questions": [{"id": "q_P3-1", "qid": "P3-1", "var": "+Responder_Highest_Certification", "prompt": "現場出勤人員最高證照等級", "show_if": "", "note": "", "aux": true, "tier": "輔助", "req": "輔助欄位", "defn": "", "evidence": "", "options": [["1", "無證照"], ["2", "EMT-1"], ["3", "EMT-2"], ["4", "EMT-P"], ["5", "醫師"], ["98", "其他"], ["99", "不明"]], "proposed": [], "type": "", "multi": false, "changed": "", "refs": ["S17", "S40", "S46", "S47"], "ref_note": "本專案新設欄位，參考上層變項 Prehospital_Care_Level 的文獻；由最高醫療照護等級拆出；證照分級依台灣救護技術員制度", "opt_source": "專家審定"}, {"id": "q_P3-2", "qid": "P3-2", "var": "Prehospital_Care_Level", "prompt": "現場醫療處置能量", "show_if": "", "note": "", "aux": false, "tier": "IMPORTANT", "req": "建議填", "defn": "到院前接受之醫療照護級別", "evidence": "4/26 篇", "options": [["1", "無"], ["2", "基本救命術（BLS）"], ["3", "高級救命術（ALS）"], ["99", "不明"]], "proposed": [], "type": "", "multi": false, "changed": "", "refs": ["S17", "S40", "S46", "S47"], "ref_note": "", "opt_source": "專家審定"}, {"id": "q_P3-3", "qid": "P3-3", "var": "Treatment_Type", "prompt": "現場處置項目（可複選）", "show_if": "P2-2≠無傷病", "note": "依消防救護紀錄表「處置項目」欄：1 未執行醫療處置；2–11 呼吸道／呼吸、12–15 心肺復甦、16–22 創傷、23–27 藥物（EMT-2 範圍）、28–33 其他；搬運方式另記在 P4-3；勾 1 時不可再勾其他項", "aux": false, "tier": "CORE", "req": "必填", "defn": "現場處置類型", "evidence": "3/26 篇", "options": [["1", "未執行醫療處置"], ["2", "口咽呼吸道"], ["3", "鼻咽呼吸道"], ["4", "抽吸"], ["5", "哈姆立克法"], ["6", "聲門上呼吸道（SGA）"], ["7", "鼻管給氧"], ["8", "面罩給氧"], ["9", "非再呼吸型面罩"], ["10", "BVM 正壓輔助呼吸"], ["11", "霧化吸入"], ["12", "CPR"], ["13", "自動心肺復甦機（MCPR）"], ["14", "使用 AED（未電擊）"], ["15", "AED 電擊去顫"], ["16", "頸圈"], ["17", "清洗傷口"], ["18", "止血、包紮"], ["19", "止血帶"], ["20", "骨折固定"], ["21", "長背板固定"], ["22", "KED 固定"], ["23", "靜脈輸液（N/S、L/R、葡萄糖液）"], ["24", "給予口服葡萄糖液／粉"], ["25", "協助使用 Aspirin"], ["26", "協助使用 NTG 含片"], ["27", "協助使用支氣管擴張劑"], ["28", "保暖"], ["29", "心理支持"], ["30", "急產接生"], ["31", "約束帶"], ["32", "灌洗眼睛"], ["33", "特定後送姿勢（平躺、半坐臥、側躺、下肢抬高）"], ["98", "其他"], ["99", "不明"]], "proposed": [], "type": "", "multi": true, "changed": "", "refs": ["S01", "S15", "S42"], "ref_note": "", "opt_source": "新竹市消防局「消防機關救護紀錄表」處置項目欄"}, {"id": "q_P3-4", "qid": "P3-4", "var": "Prehospital_Interventions", "prompt": "進階處置（可複選）", "show_if": "P3-2＝高級救命術（ALS）", "note": "依紀錄表「ALS 處置」與「給藥」欄（EMT-P／醫師範圍）；有給藥時另記藥名、途徑、劑量、時間", "aux": false, "tier": "IMPORTANT", "req": "建議填", "defn": "到院前處置（輸液/升壓藥/插管等）", "evidence": "3/26 篇", "options": [["1", "氣管內管"], ["2", "手動電擊"], ["3", "靜脈給藥"], ["4", "骨內（IO）給藥"], ["5", "接受線上醫療指導"], ["98", "其他"], ["99", "不明"]], "proposed": [], "type": "", "multi": true, "changed": "", "refs": ["S17", "S34", "S45"], "ref_note": "", "opt_source": "新竹市消防局「消防機關救護紀錄表」處置項目欄；ALS 處置與給藥欄"}]}, {"sid": "P4", "table": "傷患（每人一份）", "title": "撤離與後送", "who": "現場醫療人員", "when": "交接後", "cond": "", "questions": [{"id": "q_P4-1", "qid": "P4-1", "var": "Time_of_Scene_Departure", "prompt": "攜患者開始撤退的時間", "show_if": "", "note": "時間鏈", "aux": false, "tier": "CORE", "req": "必填", "defn": "救援團隊攜患者離開事故現場之時間", "evidence": "2/26 篇", "options": [], "proposed": [], "type": "時間（日期＋時刻）", "multi": false, "changed": "", "refs": ["S05", "S08"], "ref_note": "", "opt_source": ""}, {"id": "q_P4-2", "qid": "P4-2", "var": "Extraction_Treatment_Type", "prompt": "撤離時的搬運方式", "show_if": "", "note": "", "aux": false, "tier": "IMPORTANT", "req": "建議填", "defn": "撤離時採用之處置方式", "evidence": "2/26 篇", "options": [["1", "自行行走"], ["2", "攙扶"], ["3", "背負"], ["4", "擔架搬運"], ["5", "飛行器吊掛"], ["98", "其他"], ["99", "不明"]], "proposed": [], "type": "", "multi": true, "changed": "", "refs": ["S18", "S34"], "ref_note": "", "opt_source": "專家審定"}, {"id": "q_P4-3", "qid": "P4-3", "var": "Transport_Mode", "prompt": "後送使用的交通工具（可複選）", "show_if": "", "note": "只記交通工具；徒步、擔架改記在 P4-2", "aux": false, "tier": "CORE", "req": "必填", "defn": "撤離/後送使用之交通工具", "evidence": "4/26 篇", "options": [["1", "直升機"], ["2", "救護車"], ["98", "其他"], ["99", "不明"]], "proposed": [], "type": "", "multi": true, "changed": "", "refs": ["S01", "S14", "S37", "S45"], "ref_note": "", "opt_source": "專家審定"}, {"id": "q_P4-4", "qid": "P4-4", "var": "+Time_Vehicle_Transport", "prompt": "交通工具開始後送的時間", "show_if": "P4-3 有填", "note": "時間鏈；多段時記第一段", "aux": true, "tier": "輔助", "req": "輔助欄位", "defn": "", "evidence": "", "options": [], "proposed": [], "type": "時間（日期＋時刻）", "multi": false, "changed": "", "refs": ["S05", "S08"], "ref_note": "本專案新設欄位，參考上層變項 Time_of_Scene_Departure 的文獻；時間鏈概念參考 S08、S21；此時間點經專家審定", "opt_source": ""}, {"id": "q_P4-5", "qid": "P4-5", "var": "Patient_Disposition", "prompt": "當事人去向", "show_if": "", "note": "送醫院／送基層醫療站／現場處置後離開（含拒絕送醫）／死亡", "aux": false, "tier": "CORE", "req": "必填", "defn": "救援結束時患者之去向", "evidence": "3/26 篇", "options": [["1", "送醫院"], ["2", "送基層醫療站"], ["3", "現場處置後離開"], ["4", "死亡"], ["99", "不明"]], "proposed": [], "type": "", "multi": false, "changed": "", "refs": ["S40", "S42", "S47"], "ref_note": "", "opt_source": ""}, {"id": "q_P4-6", "qid": "P4-6", "var": "Time_of_Hospital_Arrival", "prompt": "送達醫院的時間", "show_if": "P4-5＝送醫院", "note": "時間鏈", "aux": false, "tier": "CORE", "req": "必填", "defn": "送達醫院時間", "evidence": "1/26 篇", "options": [], "proposed": [], "type": "時間（日期＋時刻）", "multi": false, "changed": "", "refs": ["S15"], "ref_note": "", "opt_source": ""}, {"id": "q_P4-7", "qid": "P4-7", "var": "+Receiving_Hospital", "prompt": "後送醫院名稱", "show_if": "P4-5＝送醫院", "note": "串接院內資料所需", "aux": true, "tier": "輔助", "req": "輔助欄位", "defn": "", "evidence": "", "options": [], "proposed": [], "type": "醫院名稱（下拉選單）", "multi": false, "changed": "", "refs": ["S21"], "ref_note": "本專案新設欄位，參考上層變項 Destination_Appropriateness 的文獻；S21 後送目的地適當性需要此欄位", "opt_source": ""}]}, {"sid": "P5", "table": "傷患（每人一份）", "title": "結局", "who": "現場醫療人員", "when": "交接後", "cond": "", "questions": [{"id": "q_P5-1", "qid": "P5-1", "var": "Death", "prompt": "當事人是否死亡？", "show_if": "", "note": "", "aux": false, "tier": "CORE", "req": "必填", "defn": "是否死亡（結果）", "evidence": "12/26 篇", "options": [["1", "是"], ["2", "否"], ["99", "不明"]], "proposed": [], "type": "", "multi": false, "changed": "", "refs": ["S01", "S12", "S14", "S15", "S18", "S19", "S33", "S34", "S37", "S40", "S42", "S46"], "ref_note": "", "opt_source": ""}, {"id": "q_P5-2", "qid": "P5-2", "var": "Death_Timing_Relative_to_Rescue", "prompt": "死亡時間點：救援隊抵達前／救援中／後送途中／到院後", "show_if": "P5-1＝是", "note": "", "aux": false, "tier": "CORE", "req": "必填", "defn": "死亡發生於救援團隊抵達之前或之後", "evidence": "1/26 篇", "options": [["1", "抵達前已死亡(遺體尋回)"], ["2", "救援過程中死亡"], ["3", "後送途中"], ["4", "到院後"], ["99", "不明"]], "proposed": [], "type": "", "multi": false, "changed": "", "refs": ["S05"], "ref_note": "", "opt_source": ""}, {"id": "q_P5-3", "qid": "P5-3", "var": "Death_Cause_Category", "prompt": "死因", "show_if": "P5-1＝是", "note": "", "aux": false, "tier": "CORE", "req": "必填", "defn": "死因大分類（外傷 vs 非外傷，及其細分）", "evidence": "6/26 篇", "options": [["1", "外傷"], ["2", "窒息（掩埋）"], ["3", "溺水"], ["4", "心因性"], ["5", "神經性"], ["6", "腸胃道"], ["7", "感染症"], ["8", "高山症"], ["9", "中毒／毒物"], ["10", "失溫"], ["11", "脫水、飢餓"], ["12", "自殺"], ["13", "熱傷害"], ["98", "其他"], ["99", "不明"]], "proposed": [], "type": "", "multi": false, "changed": "", "refs": ["S09", "S12", "S14", "S15", "S35", "S47"], "ref_note": "", "opt_source": "專家審定"}, {"id": "q_P5-4", "qid": "P5-4", "var": "Save_Determination", "prompt": "若無本次救援，當事人是否可能死亡？", "show_if": "P5-1＝否", "note": "由填寫者主觀判定", "aux": false, "tier": "IMPORTANT", "req": "建議填", "defn": "若無救援介入即會死亡之個案（由現場人員判定）", "evidence": "1/26 篇", "options": [["1", "是"], ["2", "否"], ["99", "不明"]], "proposed": [], "type": "", "multi": false, "changed": "", "refs": ["S46"], "ref_note": "", "opt_source": ""}]}, {"sid": "M5", "table": "任務", "title": "任務結束與救援人員安全", "who": "帶隊官或隊長", "when": "全員撤離後", "cond": "", "questions": [{"id": "q_M5-1", "qid": "M5-1", "var": "Mission_End_Time", "prompt": "任務結束時間（全員撤離或交接完成）", "show_if": "", "note": "", "aux": false, "tier": "CORE", "req": "必填", "defn": "救援任務結束之時間（全員撤離或移交完成）", "evidence": "2/26 篇", "options": [], "proposed": [], "type": "時間（日期＋時刻）", "multi": false, "changed": "", "refs": ["S01", "S14"], "ref_note": "", "opt_source": ""}, {"id": "q_M5-2", "qid": "M5-2", "var": "Rescuer_Exposure_FTE", "prompt": "出勤人數與總人時", "show_if": "", "note": "救援人員受傷率的分母", "aux": false, "tier": "IMPORTANT", "req": "建議填", "defn": "救援人力之暴露量，作為傷害率之分母", "evidence": "2/26 篇", "options": [], "proposed": [], "type": "數值：出勤人數、總人時", "multi": false, "changed": "", "refs": ["S27", "S46"], "ref_note": "", "opt_source": ""}, {"id": "q_M5-3", "qid": "M5-3", "var": "Rescuer_Injury", "prompt": "本次任務是否有救援人員受傷或突發疾病？", "show_if": "", "note": "答「是」才開 R1", "aux": false, "tier": "CORE", "req": "必填", "defn": "本次任務中是否有救援人員自身受傷（守門欄位，為「是」才需填 CORE 13 其餘欄位）", "evidence": "1/26 篇", "options": [["1", "是"], ["2", "否"], ["99", "不明"]], "proposed": [], "type": "", "multi": false, "changed": "", "refs": ["S27"], "ref_note": "", "opt_source": ""}]}, {"sid": "R1", "table": "救援人員傷害（每位受傷或發病者一份）", "title": "救援人員傷害", "who": "所屬單位安衛窗口", "when": "任務結束後", "cond": "M5 救援人員受傷或突發疾病＝是；每位人員各填一份", "questions": [{"id": "q_R1-1", "qid": "R1-1", "var": "+Rescuer_Injury_Severity", "prompt": "救援人員傷害嚴重度", "show_if": "", "note": "取代原受傷部位、性質、機轉三題", "aux": true, "tier": "輔助", "req": "輔助欄位", "defn": "", "evidence": "", "options": [["0", "未受傷"], ["1", "輕傷，生命徵象穩定"], ["2", "中度，有不穩定風險"], ["3", "重度，危及生命"], ["4", "死亡"], ["5", "失蹤"], ["99", "不明"]], "proposed": [], "type": "", "multi": false, "changed": "", "refs": ["S27"], "ref_note": "本專案新設欄位，參考上層變項 Rescuer_Injury 的文獻；嚴重度 0–5 分級經專家審定", "opt_source": "專家審定"}]}], "indicators": [{"id": "i_A1", "iid": "A1", "group": "事件概況", "name": "事件數趨勢", "calc": "依月／季／星期／時段計數任務數", "fields": "Incident_Date_Time, Season, Day_of_Week", "show": "折線趨勢＋熱圖", "var": "", "tier": "", "changed": "", "refs": ["S01", "S05", "S08", "S12", "S14", "S15", "S18", "S35", "S42", "S46", "S47"], "ref_note": "由使用欄位的文獻彙整"}, {"id": "i_A2", "iid": "A2", "group": "事件概況", "name": "每十萬入園人次發生率", "calc": "事件數 ÷ 入園人次 × 100,000，可依園區／路線分層", "fields": "Incident_Location, Population_at_Risk", "show": "分區長條＋年度趨勢", "var": "Incidence_Rate", "tier": "OPTIONAL", "changed": "", "refs": ["S01", "S08", "S12", "S19", "S33", "S37", "S40", "S46"], "ref_note": "對應變項的文獻"}, {"id": "i_A3", "iid": "A3", "group": "事件概況", "name": "每年各類報案原因", "calc": "依年度計算各報案原因占比", "fields": "Callout_Reason, Incident_Date_Time", "show": "年度 100% 堆疊長條（橫軸年份）", "var": "", "tier": "", "changed": "", "refs": ["S01", "S05", "S12", "S14", "S15", "S18"], "ref_note": "由使用欄位的文獻彙整"}, {"id": "i_A4", "iid": "A4", "group": "事件概況", "name": "每年各活動類型分布", "calc": "依年度計算各活動類型占比", "fields": "Activity_Type, Incident_Date_Time", "show": "年度 100% 堆疊長條（橫軸年份）", "var": "", "tier": "", "changed": "", "refs": ["S01", "S05", "S09", "S12", "S14", "S15", "S17", "S18", "S33", "S35", "S37", "S40", "S45", "S46", "S47"], "ref_note": "由使用欄位的文獻彙整"}, {"id": "i_A5", "iid": "A5", "group": "事件概況", "name": "當事人年齡", "calc": "各年齡組人數與占比", "fields": "Age_Group", "show": "長條", "var": "", "tier": "", "changed": "", "refs": ["S15", "S19", "S33", "S46", "S47"], "ref_note": "由使用欄位的文獻彙整"}, {"id": "i_A6", "iid": "A6", "group": "事件概況", "name": "當事人性別", "calc": "男女占比", "fields": "Sex", "show": "比率", "var": "", "tier": "", "changed": "", "refs": ["S01", "S14", "S15", "S17", "S18", "S19", "S33", "S34", "S35", "S37", "S40", "S42", "S45", "S46", "S47"], "ref_note": "由使用欄位的文獻彙整"}, {"id": "i_A7", "iid": "A7", "group": "事件概況", "name": "傷病型態", "calc": "外傷部位／類型、特殊外傷、疾病類型、高山症比例", "fields": "Trauma_vs_Non_Trauma, Body_Region, Injury_Type, +Special_Injury_Type, Medical_Illness_Type, Altitude_Illness_Type", "show": "分布圖", "var": "", "tier": "", "changed": "", "refs": ["S01", "S02", "S08", "S09", "S12", "S14", "S15", "S17", "S18", "S34", "S35", "S36", "S37", "S40", "S42", "S45", "S46", "S47"], "ref_note": "由使用欄位的文獻彙整"}, {"id": "i_A8", "iid": "A8", "group": "事件概況", "name": "嚴重度分布", "calc": "各嚴重度等級占比", "fields": "Severity_Code_0_5", "show": "堆疊長條", "var": "", "tier": "", "changed": "", "refs": ["S02", "S46"], "ref_note": "由使用欄位的文獻彙整"}, {"id": "i_A9", "iid": "A9", "group": "事件概況", "name": "分區風險值", "calc": "每萬遊客事件率 × 平均嚴重度分數", "fields": "Incident_Location, Population_at_Risk, Severity_Code_0_5", "show": "分區排名", "var": "Area_Risk_Score", "tier": "EXCLUDED", "changed": "", "refs": ["S33"], "ref_note": "對應變項的文獻"}, {"id": "i_B1", "iid": "B1", "group": "反應時效", "name": "救援時間鏈（11 段）", "calc": "每一段各算中位數與 IQR：事發→報案｜報案→派遣｜派遣→第一梯次出動｜出動→發現患者｜發現→啟動救助｜啟動救助→接觸患者｜接觸→初次評估｜接觸→脫困｜脫困→開始撤離｜開始撤離→交通工具後送｜交通工具後送→抵達醫院；事發時間為推估者在第一段排除", "fields": "Incident_Date_Time, +Incident_Time_Estimated, Time_of_Callout, Mission_Start_Time, +Time_First_Team_Deployed, +Time_Victim_Located, +Time_Rescue_Activated, Time_of_Rescue_Team_Arrival, +Time_First_Assessment, +Time_of_Extrication, Time_of_Scene_Departure, +Time_Vehicle_Transport, Time_of_Hospital_Arrival", "show": "橫向瀑布圖（每段一格），可依地面／空中分層", "var": "", "tier": "", "changed": "", "refs": ["S01", "S05", "S08", "S12", "S14", "S15", "S18", "S21", "S40"], "ref_note": "由使用欄位的文獻彙整"}, {"id": "i_B2", "iid": "B2", "group": "反應時效", "name": "報案→抵達現場", "calc": "Time_of_Rescue_Team_Arrival − Time_of_Callout 中位數與第 90 百分位", "fields": "Time_of_Callout, Time_of_Rescue_Team_Arrival", "show": "中位數＋P90，依地面／空中分層", "var": "", "tier": "", "changed": "", "refs": ["S15", "S21", "S40"], "ref_note": "由使用欄位的文獻彙整"}, {"id": "i_B3", "iid": "B3", "group": "反應時效", "name": "事發→抵達現場", "calc": "Time_Incident_to_Scene_Arrival 中位數", "fields": "Time_Incident_to_Scene_Arrival", "show": "中位數＋IQR", "var": "", "tier": "", "changed": "", "refs": ["S21"], "ref_note": "由使用欄位的文獻彙整"}, {"id": "i_B5", "iid": "B5", "group": "反應時效", "name": "現場停留時間", "calc": "On_Scene_Time 中位數", "fields": "On_Scene_Time", "show": "依救援方式分層", "var": "", "tier": "", "changed": "", "refs": ["S05", "S08", "S34"], "ref_note": "由使用欄位的文獻彙整"}, {"id": "i_B6", "iid": "B6", "group": "反應時效", "name": "事發→到院總時間", "calc": "Total_Prehospital_Time 中位數", "fields": "Total_Prehospital_Time", "show": "中位數＋IQR", "var": "", "tier": "", "changed": "", "refs": ["S08", "S17", "S42", "S45"], "ref_note": "由使用欄位的文獻彙整"}, {"id": "i_B7", "iid": "B7", "group": "反應時效", "name": "任務總時長", "calc": "Total_Mission_Duration 中位數", "fields": "Total_Mission_Duration", "show": "中位數＋分布", "var": "", "tier": "", "changed": "", "refs": ["S01", "S14", "S40", "S46"], "ref_note": "由使用欄位的文獻彙整"}, {"id": "i_B8", "iid": "B8", "group": "反應時效", "name": "抵達現場→脫困", "calc": "+Time_of_Extrication − Time_of_Rescue_Team_Arrival 中位數", "fields": "Time_of_Rescue_Team_Arrival, +Time_of_Extrication", "show": "中位數＋IQR，依救助技術分層", "var": "", "tier": "", "changed": "", "refs": ["S05", "S08", "S15", "S21", "S40"], "ref_note": "由使用欄位的文獻彙整"}, {"id": "i_B9", "iid": "B9", "group": "反應時效", "name": "啟動救助→救助結束", "calc": "+Time_of_Extrication − +Time_Rescue_Activated 中位數（以脫困時間作為救助結束）", "fields": "+Time_Rescue_Activated, +Time_of_Extrication", "show": "中位數＋IQR，依救助技術分層", "var": "", "tier": "", "changed": "", "refs": ["S05", "S08", "S15", "S21", "S40"], "ref_note": "由使用欄位的文獻彙整"}, {"id": "i_C1", "iid": "C1", "group": "搜索與救援效能", "name": "尋獲率", "calc": "已定位任務 ÷（全部任務 − 現場無受困者）", "fields": "Victim_Location_Status", "show": "比率＋趨勢", "var": "Search_Success_Rate", "tier": "RESEARCH_ONLY", "changed": "", "refs": ["S29"], "ref_note": "對應變項的文獻"}, {"id": "i_C2", "iid": "C2", "group": "搜索與救援效能", "name": "搜索方式分布", "calc": "各方式使用占比（可複選，分母為有啟動搜索的任務）", "fields": "Rescue_Mode, +Search_Activated", "show": "長條", "var": "", "tier": "", "changed": "", "refs": ["S02", "S12", "S42", "S46"], "ref_note": "由使用欄位的文獻彙整"}, {"id": "i_C7", "iid": "C7", "group": "搜索與救援效能", "name": "最終尋獲方式分布", "calc": "已尋獲任務中，各方式為最終尋獲方式的占比", "fields": "Location_Method, Victim_Location_Status", "show": "長條", "var": "", "tier": "", "changed": "", "refs": ["S29"], "ref_note": "由使用欄位的文獻彙整"}, {"id": "i_C4", "iid": "C4", "group": "搜索與救援效能", "name": "最先到場單位分布", "calc": "各單位占比", "fields": "First_On_Scene", "show": "長條", "var": "", "tier": "", "changed": "", "refs": ["S08"], "ref_note": "由使用欄位的文獻彙整"}, {"id": "i_C5", "iid": "C5", "group": "搜索與救援效能", "name": "誤報／無受困者任務比例", "calc": "現場無受困者 ÷ 全部任務", "fields": "Search_Without_Victim", "show": "比率", "var": "", "tier": "", "changed": "", "refs": ["S29", "S46"], "ref_note": "由使用欄位的文獻彙整"}, {"id": "i_D1", "iid": "D1", "group": "醫療處置品質", "name": "抵達前同伴救援比例", "calc": "Companion_Rescue_Performed＝是 ÷ 已尋獲傷患", "fields": "Companion_Rescue_Performed", "show": "比率", "var": "", "tier": "", "changed": "", "refs": ["S29", "S36"], "ref_note": "由使用欄位的文獻彙整"}, {"id": "i_D3", "iid": "D3", "group": "醫療處置品質", "name": "現場處置比例與項目", "calc": "Treatment_Provided＝是 ÷ 有傷病者；各處置占比", "fields": "Treatment_Provided, Treatment_Type", "show": "比率＋長條", "var": "", "tier": "", "changed": "", "refs": ["S01", "S15", "S34", "S42"], "ref_note": "由使用欄位的文獻彙整"}, {"id": "i_E1", "iid": "E1", "group": "結果", "name": "整體死亡率", "calc": "死亡人數 ÷ 全部已尋獲當事人", "fields": "Death", "show": "比率＋趨勢", "var": "", "tier": "", "changed": "", "refs": ["S01", "S12", "S14", "S15", "S18", "S19", "S33", "S34", "S37", "S40", "S42", "S46"], "ref_note": "由使用欄位的文獻彙整"}, {"id": "i_E2", "iid": "E2", "group": "結果", "name": "接觸後死亡率", "calc": "救援中＋後送途中＋到院後死亡 ÷（已尋獲者 − P5-2「救援隊抵達前」已死亡者）", "fields": "Death, Death_Timing_Relative_to_Rescue", "show": "比率＋趨勢", "var": "", "tier": "", "changed": "", "refs": ["S01", "S05", "S12", "S14", "S15", "S18", "S19", "S33", "S34", "S37", "S40", "S42", "S46"], "ref_note": "由使用欄位的文獻彙整"}, {"id": "i_E3", "iid": "E3", "group": "結果", "name": "死因分布", "calc": "各死因占比", "fields": "Death_Cause_Category", "show": "長條", "var": "", "tier": "", "changed": "", "refs": ["S09", "S12", "S14", "S15", "S35", "S47"], "ref_note": "由使用欄位的文獻彙整"}, {"id": "i_E4", "iid": "E4", "group": "結果", "name": "去向分布", "calc": "送醫院／基層／現場離開／死亡占比", "fields": "Patient_Disposition", "show": "堆疊長條", "var": "", "tier": "", "changed": "", "refs": ["S40", "S42", "S47"], "ref_note": "由使用欄位的文獻彙整"}, {"id": "i_E5", "iid": "E5", "group": "結果", "name": "依收縮壓分組的死亡率", "calc": "SBP 五級（<90…≥120）各組死亡率", "fields": "Prehospital_SBP, Death", "show": "長條（研究用）", "var": "Hospital_Mortality_by_SBP", "tier": "RESEARCH_ONLY", "changed": "", "refs": ["S17"], "ref_note": "對應變項的文獻"}, {"id": "i_F1", "iid": "F1", "group": "救援人員安全", "name": "救援人員受傷率", "calc": "受傷或發病人數 ÷ 出勤總人時 × 1,000", "fields": "Rescuer_Injury, Rescuer_Exposure_FTE", "show": "折線趨勢（橫軸時間、縱軸受傷率），可依單位分層", "var": "Rescuer_Injury_Rate", "tier": "IMPORTANT", "changed": "", "refs": ["S27"], "ref_note": "對應變項的文獻"}, {"id": "i_F2", "iid": "F2", "group": "救援人員安全", "name": "救援人員傷害嚴重度分布", "calc": "0–5 各級占比", "fields": "+Rescuer_Injury_Severity", "show": "堆疊長條", "var": "", "tier": "", "changed": "", "refs": ["S27"], "ref_note": "由使用欄位的文獻彙整"}, {"id": "i_G1", "iid": "G1", "group": "資料品質", "name": "必填欄位完整率", "calc": "已填必填欄位 ÷ 應填必填欄位（依跳題邏輯計算應填數）", "fields": "全部 FIELD", "show": "依單位排名＋趨勢", "var": "Documentation_Completeness", "tier": "EXCLUDED", "changed": "", "refs": ["S21"], "ref_note": "對應變項的文獻"}, {"id": "i_G2", "iid": "G2", "group": "資料品質", "name": "「不明」比例", "calc": "各欄位勾選 99＝不明 的比例", "fields": "全部類別欄位", "show": "熱圖", "var": "", "tier": "", "changed": "", "refs": [], "ref_note": "無直接文獻"}], "others": [{"id": "r_Incident_ID", "var": "Incident_ID", "kind": "SYSTEM", "how": "系統自動產生任務流水號", "tier": "CORE", "refs": [], "ref_note": "26 篇皆未收集（證據缺口）"}, {"id": "r_Patient_Tracking_ID", "var": "Patient_Tracking_ID", "kind": "SYSTEM", "how": "每新增一位傷患，系統自動產生（任務編號-序號）", "tier": "CORE", "refs": ["S22"], "ref_note": ""}, {"id": "r_Data_Source_Agency", "var": "Data_Source_Agency", "kind": "SYSTEM", "how": "由填報者登入帳號自動帶入所屬單位；多單位出勤時用於去重", "tier": "CORE", "refs": ["S01", "S12", "S14", "S15", "S18"], "ref_note": ""}, {"id": "r_Record_Submitted_Time", "var": "+Record_Submitted_Time", "kind": "SYSTEM", "how": "送出時間，供稽核", "tier": "輔助", "refs": [], "ref_note": "系統欄位，無直接文獻"}, {"id": "r_Reporter_ID", "var": "+Reporter_ID", "kind": "SYSTEM", "how": "填報者帳號，用於資料品質追蹤", "tier": "輔助", "refs": [], "ref_note": "系統欄位，無直接文獻"}, {"id": "r_Age_Group", "var": "Age_Group", "kind": "DERIVED", "how": "Age", "tier": "OPTIONAL", "refs": ["S15", "S19", "S33", "S46", "S47"], "ref_note": ""}, {"id": "r_Season", "var": "Season", "kind": "DERIVED", "how": "Incident_Date_Time 的月份", "tier": "OPTIONAL", "refs": ["S01", "S05", "S42", "S47"], "ref_note": ""}, {"id": "r_Day_of_Week", "var": "Day_of_Week", "kind": "DERIVED", "how": "Incident_Date_Time", "tier": "IMPORTANT", "refs": ["S08", "S35", "S46"], "ref_note": ""}, {"id": "r_Night_Operation_Flag", "var": "Night_Operation_Flag", "kind": "DERIVED", "how": "Mission_Start_Time／Mission_End_Time 與當地日出日落時間", "tier": "EXCLUDED", "refs": ["S05"], "ref_note": ""}, {"id": "r_Total_Prehospital_Time", "var": "Total_Prehospital_Time", "kind": "DERIVED", "how": "Time_of_Hospital_Arrival − Incident_Date_Time", "tier": "CORE", "refs": ["S08", "S17", "S42", "S45"], "ref_note": ""}, {"id": "r_Total_Mission_Duration", "var": "Total_Mission_Duration", "kind": "DERIVED", "how": "Mission_End_Time − Mission_Start_Time", "tier": "CORE", "refs": ["S01", "S14", "S40", "S46"], "ref_note": ""}, {"id": "r_Time_Incident_to_Scene_Arrival", "var": "Time_Incident_to_Scene_Arrival", "kind": "DERIVED", "how": "Time_of_Rescue_Team_Arrival − Incident_Date_Time", "tier": "CORE", "refs": ["S21"], "ref_note": ""}, {"id": "r_On_Scene_Time", "var": "On_Scene_Time", "kind": "DERIVED", "how": "Time_of_Scene_Departure − Time_of_Rescue_Team_Arrival", "tier": "CORE", "refs": ["S05", "S08", "S34"], "ref_note": ""}, {"id": "r_Casualties_Per_Event", "var": "Casualties_Per_Event", "kind": "DERIVED", "how": "同一任務下傷患筆數（依 Death、Trauma_vs_Non_Trauma 分計）", "tier": "IMPORTANT", "refs": ["S22", "S33"], "ref_note": ""}, {"id": "r_Close_Call_Near_Miss", "var": "Close_Call_Near_Miss", "kind": "DERIVED", "how": "任務下所有當事人皆「無傷病」且已尋獲", "tier": "IMPORTANT", "refs": ["S29", "S37"], "ref_note": ""}, {"id": "r_Hypotension_Present", "var": "Hypotension_Present", "kind": "DERIVED", "how": "Prehospital_SBP（首次評估）< 90 mmHg", "tier": "IMPORTANT", "refs": ["S17"], "ref_note": ""}, {"id": "r_Search_Without_Victim", "var": "Search_Without_Victim", "kind": "DERIVED", "how": "Victim_Location_Status＝現場無受困者", "tier": "IMPORTANT", "refs": ["S29", "S46"], "ref_note": ""}, {"id": "r_Distance_Base_to_Scene", "var": "Distance_Base_to_Scene", "kind": "DERIVED", "how": "救援基地座標與 Incident_Location 座標（GIS）", "tier": "IMPORTANT", "refs": ["S08"], "ref_note": ""}, {"id": "r_Treatment_Provided", "var": "Treatment_Provided", "kind": "DERIVED", "how": "P3-3 勾「1 未執行醫療處置」＝否；勾任一其他處置＝是", "tier": "CORE", "refs": ["S15", "S34"], "ref_note": ""}, {"id": "r_Population_at_Risk", "var": "Population_at_Risk", "kind": "EXTERNAL", "how": "國家公園／林業保育署入園申請人次、登山口計數（發生率分母）", "tier": "OPTIONAL", "refs": ["S01", "S12", "S19", "S33", "S37", "S40", "S46"], "ref_note": ""}, {"id": "r_Medical_Resource_Availability", "var": "Medical_Resource_Availability", "kind": "EXTERNAL", "how": "山屋、醫療站 GIS 圖層，依事故座標判定", "tier": "IMPORTANT", "refs": ["S36"], "ref_note": ""}, {"id": "r_AIS_by_Body_Region", "var": "AIS_by_Body_Region", "kind": "EXTERNAL", "how": "後送醫院病歷（創傷登錄）", "tier": "IMPORTANT", "refs": ["S17"], "ref_note": ""}, {"id": "r_Admission_Labs", "var": "Admission_Labs", "kind": "EXTERNAL", "how": "後送醫院病歷", "tier": "RESEARCH_ONLY", "refs": ["S17"], "ref_note": ""}, {"id": "r_Mission_Cost", "var": "Mission_Cost", "kind": "EXTERNAL", "how": "各單位提供之航空器／人力費率 × 填報之人時與飛行時數", "tier": "OPTIONAL", "refs": ["S46"], "ref_note": ""}], "confirm": [], "refs": {"S01": {"author": "Migiel Ł", "year": 2026, "title": "Epidemiology and severity of mountain rescue missions in Poland: a retrospective study of 9,477 patients rescued by the Tatra Mountain Rescue Service", "journal": "Scandinavian Journal of Trauma, Resuscitation and Emergency Medicine", "doi": "10.1186/s13049-026-01631-3", "pmid": "42174718"}, "S02": {"author": "Tomasi A", "year": 2026, "title": "The epidemiology of canyoning rescue operations in Italy: a retrospective 15-year database study", "journal": "Scandinavian Journal of Trauma, Resuscitation and Emergency Medicine", "doi": "10.1186/s13049-025-01535-8", "pmid": "41540463"}, "S05": {"author": "Klocker E", "year": 2025, "title": "High-altitude HEMS missions-a retrospective analysis of 3,564 air rescue missions conducted between 2011 and 2021", "journal": "Scandinavian Journal of Trauma, Resuscitation and Emergency Medicine", "doi": "10.1186/s13049-025-01419-x", "pmid": "40448252"}, "S08": {"author": "Heinrich S", "year": 2024, "title": "Helicopter hoist operations in German mid-range mountains retrospective analysis of incidence, medical characteristics, and mission tactics", "journal": "Scandinavian Journal of Trauma, Resuscitation and Emergency Medicine", "doi": "10.1186/s13049-024-01297-9", "pmid": "39623469"}, "S09": {"author": "Westman A", "year": 2024, "title": "A retrospective analysis of mission reports in the national Swedish Police Registry on mountain rescue 2018-2022: here be snowmobiles", "journal": "Scandinavian Journal of Trauma, Resuscitation and Emergency Medicine", "doi": "10.1186/s13049-024-01210-4", "pmid": "38664693"}, "S12": {"author": "Kuo CY", "year": 2022, "title": "Accessory Climbing Routes Associated With More Rescue Operations Than the Main Climbing Route: A Retrospective 12-Year Report of Yushan National Park", "journal": "Wilderness & Environmental Medicine", "doi": "10.1016/j.wem.2022.05.005", "pmid": "35843857"}, "S14": {"author": "Collins D", "year": 2023, "title": "Epidemiology of Emergency Medical Search and Rescue in the North Shore Mountains of Vancouver, Canada, from 1995 to 2020", "journal": "Wilderness & Environmental Medicine", "doi": "10.1016/j.wem.2022.11.004", "pmid": "36710126"}, "S15": {"author": "Oshiro K", "year": 2022, "title": "Causes of death and characteristics of non-survivors rescued during recreational mountain activities in Japan between 2011 and 2015: a retrospective analysis", "journal": "BMJ Open", "doi": "10.1136/bmjopen-2021-053935", "pmid": "35115353"}, "S17": {"author": "Rauch S", "year": 2021, "title": "Severe traumatic brain injury and hypotension is a frequent and lethal combination in multiple trauma patients in mountain areas - an analysis of the prospective international Alpine Trauma Registry", "journal": "Scandinavian Journal of Trauma, Resuscitation and Emergency Medicine", "doi": "10.1186/s13049-021-00879-1", "pmid": "33931076"}, "S18": {"author": "McDonough MJ", "year": 2020, "title": "Medical Care During Mountain Rescue in King County, Washington, from 2004 to 2017", "journal": "Wilderness & Environmental Medicine", "doi": "10.1016/j.wem.2020.06.005", "pmid": "33243726"}, "S19": {"author": "Berlin C", "year": 2019, "title": "Snow avalanche deaths in Switzerland from 1995 to 2014—Results of a nation-wide linkage study", "journal": "PLoS ONE", "doi": "10.1371/journal.pone.0225735", "pmid": ""}, "S21": {"author": "Kottmann A", "year": 2021, "title": "Quality Indicators for Avalanche Victim Management and Rescue", "journal": "International Journal of Environmental Research and Public Health", "doi": "10.3390/ijerph18189570", "pmid": "34574495"}, "S22": {"author": "Blancher M", "year": 2018, "title": "Management of Multi-Casualty Incidents in Mountain Rescue: Evidence-Based Guidelines of the International Commission for Mountain Emergency Medicine (ICAR MEDCOM)", "journal": "High Altitude Medicine & Biology", "doi": "10.1089/ham.2017.0143", "pmid": "29446647"}, "S26": {"author": "Ringdal KG", "year": 2011, "title": "Collecting core data in severely injured patients using a consensus trauma template: an international multicentre study", "journal": "Critical Care", "doi": "10.1186/cc10485", "pmid": "21992236"}, "S27": {"author": "Marvin G", "year": 2025, "title": "A profile of injuries within an Australian State Emergency Service Agency: a retrospective study", "journal": "BMC emergency medicine", "doi": "10.1186/s12873-025-01429-z", "pmid": "41327053"}, "S29": {"author": "Lunde A", "year": 2019, "title": "Patient and rescuer safety: recommendations for dispatch and prioritization of rescue resources based on a retrospective study of Norwegian avalanche incidents 1996-2017", "journal": "Scandinavian journal of trauma, resuscitation and emergency medicine", "doi": "10.1186/s13049-019-0585-7", "pmid": "30642369"}, "S33": {"author": "Gstaettner AM", "year": 2020, "title": "Visitor Incidents in Western Australian Protected Areas, 2011–2017", "journal": "Wilderness & Environmental Medicine", "doi": "10.1016/j.wem.2020.05.006", "pmid": "32830026"}, "S34": {"author": "Meadley B", "year": 2016, "title": "A Paramedic-staffed Helicopter Emergency Medical Service's Response to Winch Missions in Victoria, Australia", "journal": "Prehospital emergency care", "doi": "10.3109/10903127.2015.1037479", "pmid": "25993018"}, "S35": {"author": "Tanaka S", "year": 2024, "title": "Characteristics of Fatal Accidents due to Exogenous Causes at Ski Resorts in Japan Over the Past 13 Years: A Retrospective Descriptive Study", "journal": "Wilderness & environmental medicine", "doi": "10.1177/10806032241226680", "pmid": "38379494"}, "S36": {"author": "Cerfontaine C", "year": 2022, "title": "Companion Rescue and Risk Management of Trekkers on the Everest Trek, Solo Khumbu Region, Nepal", "journal": "International journal of environmental research and public health", "doi": "10.3390/ijerph192316288", "pmid": "36498360"}, "S37": {"author": "Leemon D", "year": 2003, "title": "Wilderness Injury, Illness, and Evacuation: National Outdoor Leadership School's Incident Profiles, 1999–2002", "journal": "Wilderness & Environmental Medicine", "doi": "10.1580/1080-6032(2003)14[174:wiiaen]2.0.co;2", "pmid": "14518629"}, "S40": {"author": "Forrester JD", "year": 2009, "title": "Injury and illness encountered in Shenandoah National Park", "journal": "Wilderness & environmental medicine", "doi": "10.1580/1080-6032-020.004.0318", "pmid": "20030438"}, "S42": {"author": "Soteras I", "year": 2015, "title": "Epidemiological and medical aspects of canyoning rescue operations", "journal": "Injury", "doi": "10.1016/j.injury.2014.12.030", "pmid": "25640589"}, "S45": {"author": "Braybrook PJ", "year": 2024, "title": "Epidemiology and Severity of Medical Events for Mountain Bikers and Hikers Transported by Ambulance  in Western Australia, 2015 to 2020", "journal": "Wilderness & Environmental Medicine", "doi": "10.1177/10806032241245966", "pmid": "38634125"}, "S46": {"author": "Small ER", "year": 2018, "title": "Apostle Islands National Lakeshore: A Review of Search and Rescue and Emergency Medical Services Operations, 2006-2015", "journal": "Wilderness & environmental medicine", "doi": "10.1016/j.wem.2018.06.010", "pmid": "30293698"}, "S47": {"author": "Sierra Quintana E", "year": 2017, "title": "[Nontraumatic medical emergencies in mountain rescues]", "journal": "Emergencias : revista de la Sociedad Espanola de Medicina de Emergencias", "doi": "", "pmid": "29077294"}}};
+const OPT = [];
+const KIND = {SYSTEM:["系統自動帶入","不用填，由登入帳號或系統產生"],DERIVED:["資料庫自動推算","由問卷資料計算，不用填"],EXTERNAL:["外部資料匯入","由其他單位或醫院提供"],META:["移出資料庫","研究方法學概念，不是個案資料"]};
+const TIERC = {CORE:"t-CORE",IMPORTANT:"t-IMPORTANT",OPTIONAL:"t-OPTIONAL",RESEARCH_ONLY:"t-RESEARCH_ONLY","新增":"t-NEW"};
+const reviews = {}; let db = null, canWrite = true, filter = "all", tab = "form";
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const items = {form: DATA.sections.flatMap(s => s.questions), dash: DATA.indicators, other: DATA.others};
+const byId = {}; for (const [k, arr] of Object.entries(items)) for (const x of arr) byId[x.id] = {...x, pane: k};
+const hasNote = () => false;
+const cite = id => { const r = DATA.refs[id]; if (!r) return `<li><b>${id}</b></li>`;
+  const link = r.doi ? `<a href="https://doi.org/${esc(r.doi)}" target="_blank" rel="noopener">doi:${esc(r.doi)}</a>`
+    : r.pmid ? `<a href="https://pubmed.ncbi.nlm.nih.gov/${esc(r.pmid)}/" target="_blank" rel="noopener">PMID ${esc(r.pmid)}</a>` : "";
+  return `<li><b>${id}</b> ${esc(r.author)} et al. (${r.year}). ${esc(r.title)}. <i>${esc(r.journal)}</i>. ${link}</li>`; };
+const refBlock = x => {
+  const n = (x.refs || []).length, src = x.opt_source ? `<p class="osrc">選項來源：${esc(x.opt_source)}</p>` : "";
+  if (!n) return src + (x.ref_note ? `<p class="rnone">參考文獻：${esc(x.ref_note)}</p>` : "");
+  return src + `<details class="refs"><summary>參考文獻（${n} 篇）${x.ref_note ? `<span>${esc(x.ref_note)}</span>` : ""}</summary><ol>${x.refs.map(cite).join("")}</ol></details>`; };
+const chgTag = () => "";
+
+const side = () => "";
+const tierTag = t => `<span class="tag ${TIERC[t] || ""}">${esc(t === "RESEARCH_ONLY" ? "RESEARCH ONLY" : t)}</span>`;
+
+function qCard(q) {
+  const opts = q.options.length ? `<div class="chips">${q.options.map(([c,l]) => `<span class="${c==="99"||c==="98"?"unk":""}"><code>${esc(c)}</code>${esc(l)}</span>`).join("")}${q.proposed.map(([w,l]) => `<span class="prop" title="${esc(w)}"><code>＋</code>${esc(l)}<em>${esc(w)}</em></span>`).join("")}</div>`
+    : `<p class="qtype">${esc(q.type)}</p>${q.proposed.length ? `<div class="chips">${q.proposed.map(([w,l]) => `<span class="prop"><code>＋</code>${esc(l)}<em>${esc(w)}</em></span>`).join("")}</div>` : ""}`;
+  return `<article class="item q" id="${q.id}" data-id="${q.id}">
+    <div style="min-width:0">
+      <div class="qhead"><span class="qid">${esc(q.qid)}</span><h3>${esc(q.prompt)}</h3></div>
+      <div class="meta">${chgTag(q)}<span class="tag req">${esc(q.req)}</span>${q.multi ? `<span class="tag">可複選</span>` : ""}${q.show_if ? `<span class="tag cond">只在 ${esc(q.show_if)} 時出現</span>` : ""}<span class="tag var">${esc(q.var)}</span>${q.evidence ? `<span class="tag">${esc(q.evidence)}</span>` : ""}</div>
+      ${opts}
+      ${q.note ? `<p class="qnote">${esc(q.note)}</p>` : ""}
+      ${refBlock(q)}
+    </div>${side(q.id, q.qid)}</article>`;
+}
+
+function confirmPanel() { return ""; }
+
+function renderForm() {
+  const flow = DATA.sections.map(s => `<a class="fnode ${s.table.startsWith("傷患") ? "p" : s.table.startsWith("救援") ? "r" : "m"}" href="#s-${s.sid}"><b>${s.sid}</b>${esc(s.title)}${s.cond ? `<small>${esc(s.cond.split("；")[0])}</small>` : ""}</a>`).join('<span class="farrow" aria-hidden="true">→</span>');
+  return confirmPanel() + `<div class="flow-wrap"><p class="lbl">填寫順序（點區塊可跳過去）</p><div class="flow">${flow}</div>
+    <div class="legend"><span><i class="m"></i>任務：一次出勤一份</span><span><i class="p"></i>傷患：每位當事人一份</span><span><i class="r"></i>救援人員傷害：有人受傷才填</span></div>
+    <ul class="branches"><li>當事人基本資料（P1）每人一份，報案時就能先填，失蹤未尋獲者也要填</li><li>M3-6 尋獲狀態＝已定位才進入 M4 救助區與 P2 以後的傷患區；未尋獲或現場無受困者直接跳到 M5</li><li>M4-1 有啟動救助才問啟動時間、救助技術、脫困時間</li><li>傷病大類選「外傷」問機轉、類型、部位；選「疾病」問疾病類型，選到高山症再問亞型；「無傷病」跳過評估與處置</li><li>單獨行動跳過同行人數、領隊、團體類型、同行者救援與醫療能力</li><li>時間鏈 12 個時間點分散在 M1、M3、M4、P2、P4，題目備註標了「時間鏈」</li><li>死亡才問死亡時間點與死因；送醫院才問到院時間與醫院</li><li>M5 救援人員受傷或突發疾病＝是才開 R1，每位一份</li></ul></div>` +
+  DATA.sections.map(s => `<section class="zone" id="s-${s.sid}"><div class="zhead"><span class="znum">${esc(s.sid)}</span><h2>${esc(s.title)}</h2><span class="zcount" data-zc="${s.sid}"></span></div>
+    <p class="zintro">${esc(s.table)}｜建議由<b>${esc(s.who)}</b>於<b>${esc(s.when)}</b>填寫${s.cond ? `｜${esc(s.cond)}` : ""}</p>
+    ${s.questions.map(qCard).join("")}</section>`).join("");
+}
+
+function renderDash() {
+  const groups = [...new Set(DATA.indicators.map(i => i.group))];
+  return `<p class="zintro" style="margin-top:20px">每個指標都由問卷資料自動計算，第一線不需另外填寫。<b>圖表為模擬資料，僅示意呈現方式，數值不代表實際情形。</b></p>` +
+    groups.map((g, gi) => `<section class="zone" id="g${gi}"><div class="zhead"><span class="znum">${esc(DATA.indicators.find(i => i.group === g).iid[0])}</span><h2>${esc(g)}</h2></div>
+    <div class="dgrid">${DATA.indicators.filter(i => i.group === g).map(i => `<article class="item dcard" id="${i.id}" data-id="${i.id}"><div style="min-width:0">
+      <div class="qhead"><span class="qid">${esc(i.iid)}</span><h3>${esc(i.name)}</h3></div>
+      <details class="more"><summary>計算方式與參考文獻</summary>
+      <dl><dt>計算</dt><dd>${esc(i.calc)}</dd><dt>使用欄位</dt><dd class="mono">${esc(i.fields)}</dd><dt>呈現</dt><dd>${esc(i.show)}</dd>
+      ${i.var ? `<dt>對應變項</dt><dd><span class="mono">${esc(i.var)}</span> ${tierTag(i.tier)}</dd>` : ""}</dl>${refBlock(i)}</details>
+    </div></article>`).join("")}</div></section>`).join("");
+}
+
+function renderOther() {
+  return `<p class="zintro" style="margin-top:20px">以下資料不出現在第一線問卷，由系統帶入、資料庫自動推算或外部單位匯入。</p>` +
+    Object.entries(KIND).map(([k, [t, d]]) => `<section class="zone" id="k-${k}"><div class="zhead"><span class="znum">${esc(k)}</span><h2>${esc(t)}</h2><span class="zcount" data-zc="k-${k}"></span></div><p class="zintro">${esc(d)}</p>
+    ${DATA.others.filter(o => o.kind === k).map(o => `<article class="item" data-id="${o.id}"><div style="min-width:0"><h3 class="mono">${esc(o.var)}</h3><div class="meta">${tierTag(o.tier)}</div><p class="qnote">${esc(o.how)}</p>${refBlock(o)}</div>${side(o.id, o.var)}</article>`).join("")}</section>`).join("");
+}
+
+function setTab(t) {
+  tab = t;
+  document.querySelectorAll('[role="tab"]').forEach(b => b.setAttribute("aria-selected", b.dataset.tab === t ? "true" : "false"));
+  for (const p of ["form","dash","other"]) document.getElementById("pane-" + p).hidden = p !== t;
+  const toc = t === "form" ? DATA.sections.map(s => `<a href="#s-${s.sid}">${esc(s.sid)} ${esc(s.title)}</a>`)
+    : t === "dash" ? [...new Set(DATA.indicators.map(i => i.group))].map((g, gi) => `<a href="#g${gi}">${esc(g)}</a>`)
+    : Object.entries(KIND).map(([k, [tt]]) => `<a href="#k-${k}">${esc(tt)}</a>`);
+  document.getElementById("toc").innerHTML = toc.join("");
+  try { localStorage.setItem("fd-tab", t); } catch {}
+  paint();
+}
+
+function paint() {}
+
+function setStatus(msg, err) { const s = document.getElementById("status"); s.textContent = msg; s.classList.toggle("err", !!err); }
+const writing = {};
+function save() {}
+
+document.addEventListener("click", e => {
+  const tb = e.target.closest('[role="tab"]'); if (tb) { setTab(tb.dataset.tab); return; }
+  const cj = e.target.closest(".cjump");
+  if (cj) { e.preventDefault(); const t = cj.dataset.target; setTab(byId[t].pane); document.getElementById(t)?.scrollIntoView({behavior: "smooth", block: "center"}); return; }
+  const fb = e.target.closest(".chipbtn");
+  if (fb) { filter = fb.dataset.f; document.querySelectorAll(".chipbtn").forEach(b => b.setAttribute("aria-pressed", b === fb ? "true" : "false")); paint(); return; }
+  const b = e.target.closest(".seg button"); if (!b || !canWrite) return;
+  const id = b.closest(".item").dataset.id;
+  save(id, {decision: reviews[id]?.decision === b.dataset.v ? null : b.dataset.v});
+});
+document.addEventListener("keydown", e => {
+  if (!e.target.matches('[role="tab"]') || !["ArrowLeft","ArrowRight"].includes(e.key)) return;
+  const tabs = [...document.querySelectorAll('[role="tab"]')], i = tabs.indexOf(e.target);
+  const n = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length]; n.focus(); setTab(n.dataset.tab);
+});
+const timers = {};
+document.addEventListener("input", e => {
+  if (e.target.tagName !== "TEXTAREA" || !canWrite) return;
+  const el = e.target.closest(".item"), id = el.dataset.id, val = e.target.value;
+  el.querySelector(".saved").textContent = "輸入中…";
+  clearTimeout(timers[id]); timers[id] = setTimeout(() => save(id, {note: val}), 800);
+});
+
+document.getElementById("allrefs").innerHTML = Object.keys(DATA.refs).sort().map(cite).join("");
+document.getElementById("pane-form").innerHTML = renderForm();
+document.getElementById("pane-dash").innerHTML = renderDash();
+document.getElementById("pane-other").innerHTML = renderOther();
+let start = "form"; try { start = localStorage.getItem("fd-tab") || "form"; } catch {}
+setTab(["form","dash","other"].includes(start) ? start : "form");
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+// 監測儀表板示意圖（只用於審核頁）。
+// 以固定種子產生 300 筆模擬任務，依規格的計算方式算出 33 個指標並繪圖。數字皆為模擬，僅示意版面與圖型。
+(() => {
+  if (!window.Chart || typeof DATA === "undefined") return;
+
+  // ---------- 亂數與抽樣 ----------
+  let seed = 20261017;
+  const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const pick = (items, w) => { let r = rnd() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < items.length; i++) { r -= w[i]; if (r < 0) return items[i]; } return items[items.length - 1]; };
+  const chance = p => rnd() < p;
+  const logn = (median, spread = 0.6) => { const u = Math.max(rnd(), 1e-9), v = rnd(); return median * Math.exp(spread * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v)); };
+  const norm = (m, sd) => m + sd * Math.sqrt(-2 * Math.log(Math.max(rnd(), 1e-9))) * Math.cos(2 * Math.PI * rnd());
+  const sample = (items, w, k) => { const out = new Set(); let guard = 0; while (out.size < k && guard++ < 50) out.add(pick(items, w)); return [...out]; };
+
+  // 選項文字一律取自規格，與問卷一致
+  const Q = {}; DATA.sections.forEach(s => s.questions.forEach(q => { Q[q.var] = q; }));
+  const L = v => (Q[v]?.options || []).filter(([c]) => c !== "98" && c !== "99").map(([, l]) => l);
+
+  const ZONES = ["玉山", "雪霸", "太魯閣", "陽明山", "其他山域"];
+  const VISITORS = { "玉山": 72000, "雪霸": 158000, "太魯閣": 94000, "陽明山": 410000, "其他山域": 520000 };  // 模擬年入園人次
+  const AGENCIES = ["單位 A", "單位 B", "單位 C", "單位 D", "單位 E"];
+  const YEARS = [2024, 2025, 2026];
+  const SEV = L("Severity_Code_0_5");
+
+  // ---------- 產生模擬任務 ----------
+  const missions = [];
+  for (let n = 0; n < 300; n++) {
+    const y = pick(YEARS, [1, 1.1, 0.8]); let mo = pick([...Array(12).keys()], [5, 6, 5, 6, 7, 7, 10, 10, 7, 9, 8, 6]);
+    if (y === 2026 && mo > 8) mo -= 6;  // 模擬資料只到 2026 年 9 月
+    const air = chance(0.35), zone = pick(ZONES, [3, 4, 3, 2, 3]);
+    const status = pick(["located_free", "located_trapped", "none", "lost"], [60, 30, 6, 4]);
+    const found = status.startsWith("located"), rescue = found && chance(status === "located_trapped" ? 0.95 : 0.55);
+    const t = {}; let c = 0;
+    t.callout = c += logn(90, 0.9); t.dispatch = c += logn(10, 0.5); t.deploy = c += logn(25, 0.5);
+    if (found) {
+      t.found = c += logn(air ? 90 : 180, 0.7);
+      if (rescue) t.rescueStart = c += logn(20, 0.5);
+      t.contact = c += logn(air ? 15 : 35, 0.6); t.assess = t.contact + logn(5, 0.4);
+      if (rescue) t.extricate = c += logn(45, 0.7);
+      t.depart = c += logn(15, 0.5); t.vehicle = c += logn(air ? 10 : 120, 0.6); t.hospital = c += logn(air ? 30 : 60, 0.5);
+    }
+    t.end = c + logn(40, 0.5);
+    const m = {
+      y, mo, q: `${y} Q${Math.floor(mo / 3) + 1}`, dow: Math.floor(rnd() * 7), zone, air, status, found, rescue, t,
+      agency: pick(AGENCIES, [3, 2, 2, 1.5, 1]),
+      reason: pick(L("Callout_Reason").slice(0, 6), [30, 22, 20, 12, 12, 4]),
+      activity: pick(L("Activity_Type"), [2, 18, 22, 12, 10, 4, 8, 1, 4, 3, 5, 2, 2]),
+      solo: chance(0.25), searched: chance(0.6),
+      modes: [], method: null, first: pick(L("First_On_Scene").slice(0, 7), [25, 12, 18, 20, 10, 5, 10]),
+      technique: rescue ? pick(L("+Rescue_Technique").slice(0, 4), [40, 10, 30, 20]) : null,
+      rescuers: 4 + Math.floor(rnd() * 9), patients: [], rescuerInj: [],
+    };
+    if (m.searched) m.modes = sample(L("Rescue_Mode"), [40, 30, 20, 10, 8, 4, 6, 25, 10, 3], 1 + Math.floor(rnd() * 3));
+    if (found) m.method = pick(L("Location_Method"), [35, 25, 12, 6, 4, 1, 4, 20, 6, 1]);
+    const np = found ? pick([1, 2, 3], [85, 12, 3]) : (status === "lost" ? 1 : 0);
+    for (let k = 0; k < np; k++) {
+      const p = { age: Math.max(8, Math.min(85, Math.round(norm(46, 15)))), male: chance(0.68), foreign: chance(0.08) };
+      if (found) {
+        p.kind = pick(["外傷", "疾病", "無傷病", "死亡"], [55, 30, 10, 5]);
+        p.sev = p.kind === "死亡" ? 4 : p.kind === "無傷病" ? 0 : pick([1, 2, 3, 4], [55, 28, 13, 4]);
+        p.regions = p.kind === "外傷" ? sample(L("Body_Region").slice(0, 8), [12, 4, 6, 3, 8, 3, 18, 35], 1 + Math.floor(rnd() * 2)) : [];
+        p.illness = p.kind === "疾病" ? pick(L("Medical_Illness_Type"), [8, 5, 6, 5, 12, 2, 6, 14, 3, 18, 8, 7, 6]) : null;
+        p.companion = chance(0.4);
+        p.tx = p.sev === 0 ? [L("Treatment_Type")[0]] : sample(L("Treatment_Type").slice(1), Array.from({ length: 32 }, (_, i) => [3, 1, 2, 1, 1, 6, 6, 3, 2, 1, 4, 1, 3, 1, 4, 3, 14, 3, 12, 4, 2, 4, 2, 1, 1, 1, 14, 16, 0.2, 0.5, 0.5, 6][i]), 1 + Math.floor(rnd() * 3));
+        p.sbp = Math.round(norm(128 - p.sev * 9, 18));
+        p.dead = p.sev === 4;
+        if (p.dead) {
+          p.timing = p.kind === "死亡" ? "抵達前" : pick(["救援中", "後送途中", "到院後"], [5, 2, 3]);
+          p.cause = pick(L("Death_Cause_Category"), [45, 8, 6, 14, 3, 1, 1, 4, 1, 10, 3, 2, 2]);
+        }
+        p.dispo = p.dead ? "死亡" : pick(["送醫院", "送基層醫療站", "現場處置後離開"], [62, 13, 25]);
+      }
+      m.patients.push(p);
+    }
+    if (chance(0.06)) m.rescuerInj.push(pick([1, 2, 3, 4], [70, 22, 7, 1]));
+    missions.push(m);
+  }
+  const located = missions.flatMap(m => m.found ? m.patients.map(p => ({ ...p, m })) : []);
+
+  // ---------- 統計小工具 ----------
+  const q = (arr, p) => { const a = arr.filter(Number.isFinite).sort((x, y) => x - y); if (!a.length) return NaN; const i = (a.length - 1) * p, lo = Math.floor(i); return a[lo] + (a[Math.ceil(i)] - a[lo]) * (i - lo); };
+  const pct = (num, den) => den ? Math.round(num / den * 1000) / 10 : 0;
+  const count = (arr, key, labels) => labels.map(l => arr.filter(x => (typeof key === "function" ? key(x) : x[key]) === l).length);
+  const countMulti = (arr, key, labels) => labels.map(l => arr.filter(x => (x[key] || []).includes(l)).length);
+  const span = (m, a, b) => (m.t[a] != null && m.t[b] != null) ? m.t[b] - m.t[a] : NaN;
+  const QUARTERS = YEARS.flatMap(y => [1, 2, 3, 4].map(k => `${y} Q${k}`)).slice(0, 11);
+
+  // ---------- 配色（取頁面 token，深淺色都適用） ----------
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const C = () => ({ pine: css("--pine"), rescue: css("--rescue"), info: css("--info"), warn: css("--warn"), ok: css("--ok"), bad: css("--bad"), muted: css("--muted"), line: css("--line"), ink: css("--ink") });
+  const series = c => [c.pine, c.rescue, c.info, c.warn, c.ok, c.bad, c.muted];
+
+  // ---------- 圖表定義：每個指標回傳一或多張圖 ----------
+  const bar = (labels, data, o = {}) => ({ type: "bar", labels, datasets: [{ data, label: o.label || "" }], horizontal: o.horizontal, unit: o.unit, color: o.color });
+  const iqr = (groups, unit = "分鐘") => ({ kind: "iqr", groups, unit });
+  const minutes = arr => arr.map(x => x);
+  const byGroup = (items, groupFn, valFn, groups) => groups.map(g => ({ label: g, values: items.filter(x => groupFn(x) === g).map(valFn) }));
+  // 每年各類占比：橫軸年份、100% 堆疊
+  const yearMix = (keyFn, cats, items, note) => [{ type: "bar", stacked: true, percent: true, labels: YEARS.map(String), datasets: cats.map(c => ({ label: c, data: YEARS.map(y => { const a = items.filter(m => m.y === y); return pct(a.filter(m => keyFn(m).includes(c)).length, a.length); }) })), unit: "%", note }];
+
+  const SPECS = {
+    A1: () => { const labels = YEARS.flatMap(y => [...Array(12).keys()].map(mo => `${y}/${mo + 1}`)).slice(0, 33); return [{ type: "line", labels, datasets: [{ label: "任務數", data: labels.map(l => missions.filter(m => `${m.y}/${m.mo + 1}` === l).length) }], unit: "件" }]; },
+    A2: () => [bar(ZONES, ZONES.map(z => Math.round(missions.filter(m => m.zone === z).length / 2.75 / VISITORS[z] * 1e5 * 10) / 10), { label: "每十萬入園人次", unit: "件／十萬人次" })],
+    A3: () => yearMix(m => [m.reason], L("Callout_Reason").slice(0, 6), missions),
+    A4: () => { const c = L("Activity_Type").map(a => [a, missions.filter(m => m.activity === a).length]).sort((x, y) => y[1] - x[1]), top = c.slice(0, 6).map(x => x[0]);
+      return yearMix(m => [top.includes(m.activity) ? m.activity : "其餘類型"], [...top, "其餘類型"], missions, "依總數取前 6 類，其餘合併為「其餘類型」"); },
+    A5: () => { const ppl = missions.flatMap(m => m.patients), groups = ["<18", "18–34", "35–49", "50–64", "≥65"], g = a => a < 18 ? "<18" : a < 35 ? "18–34" : a < 50 ? "35–49" : a < 65 ? "50–64" : "≥65";
+      return [Object.assign(bar(groups, groups.map(x => ppl.filter(p => g(p.age) === x).length), { label: "人數", unit: "人" }), { note: `年齡中位數 ${q(ppl.map(p => p.age), 0.5)} 歲` })]; },
+    A6: () => { const ppl = missions.flatMap(m => m.patients), n = ppl.filter(p => p.male).length;
+      return [{ type: "doughnut", labels: ["男", "女"], datasets: [{ data: [n, ppl.length - n] }], note: `男性 ${pct(n, ppl.length)}%、女性 ${pct(ppl.length - n, ppl.length)}%` }]; },
+    A7: () => { const tr = located.filter(p => p.kind === "外傷"), il = located.filter(p => p.kind === "疾病"), regs = L("Body_Region").slice(0, 8), ills = L("Medical_Illness_Type").slice(0, 13);
+      return [Object.assign(bar(regs, countMulti(tr, "regions", regs), { horizontal: true, label: "外傷部位", unit: "人" }), { title: "外傷部位（可複選）" }),
+        Object.assign(bar(ills, count(il, "illness", ills), { horizontal: true, label: "疾病類型", unit: "人", color: "rescue" }), { title: `疾病類型（高山症 ${pct(il.filter(p => p.illness === "高山症").length, il.length)}%）` })]; },
+    A8: () => [{ type: "bar", stacked: true, percent: true, labels: YEARS.map(String), datasets: [0, 1, 2, 3, 4].map(s => ({ label: `${s} ${SEV[s]}`, data: YEARS.map(y => { const a = located.filter(p => p.m.y === y); return pct(a.filter(p => p.sev === s).length, a.length); }) })), unit: "%" }],
+    A9: () => { const r = ZONES.map(z => { const a = located.filter(p => p.m.zone === z); const rate = missions.filter(m => m.zone === z).length / 2.75 / VISITORS[z] * 1e4; return [z, Math.round(rate * (a.reduce((s, p) => s + p.sev, 0) / (a.length || 1)) * 100) / 100]; }).sort((x, y) => y[1] - x[1]); return [bar(r.map(x => x[0]), r.map(x => x[1]), { horizontal: true, label: "風險值", unit: "" })]; },
+    B1: () => { const segs = [["事發→報案", null, "callout"], ["報案→派遣", "callout", "dispatch"], ["派遣→出動", "dispatch", "deploy"], ["出動→發現", "deploy", "found"], ["發現→啟動救助", "found", "rescueStart"], ["啟動救助→接觸", "rescueStart", "contact"], ["接觸→初次評估", "contact", "assess"], ["接觸→脫困", "contact", "extricate"], ["脫困→開始撤離", "extricate", "depart"], ["撤離→交通工具", "depart", "vehicle"], ["交通工具→到院", "vehicle", "hospital"]];
+      let cum = 0; const data = segs.map(([, a, b]) => { const med = q(missions.map(m => a ? span(m, a, b) : m.t[b]), 0.5); const s = [Math.round(cum), Math.round(cum + med)]; if (b !== "assess") cum += med; return s; });
+      return [{ type: "bar", floating: true, horizontal: true, labels: segs.map(s => s[0]), datasets: [{ label: "各段中位數（累積分鐘）", data }], unit: "分鐘", note: "各段取中位數依序接續；「接觸→初次評估」與「接觸→脫困」同時起算" }]; },
+    B2: () => { const g = ["地面", "空中"], v = mm => mm.map(m => span(m, "callout", "contact")); const sets = g.map(x => v(missions.filter(m => m.found && (x === "空中") === m.air)));
+      return [{ type: "bar", labels: g, datasets: [{ label: "中位數", data: sets.map(s => Math.round(q(s, 0.5))) }, { label: "第 90 百分位", data: sets.map(s => Math.round(q(s, 0.9))) }], unit: "分鐘" }]; },
+    B3: () => [iqr(byGroup(missions.filter(m => m.found), m => String(m.y), m => m.t.contact, YEARS.map(String)))],
+    B5: () => [iqr(byGroup(missions.filter(m => m.found), m => m.air ? "空中" : "地面", m => span(m, "contact", "depart"), ["地面", "空中"]))],
+    B6: () => [iqr(byGroup(missions.filter(m => m.found), m => m.air ? "空中" : "地面", m => m.t.hospital, ["地面", "空中"]))],
+    B7: () => { const bins = ["<3", "3–6", "6–12", "12–24", "≥24"], h = m => m.t.end / 60, b = x => x < 3 ? "<3" : x < 6 ? "3–6" : x < 12 ? "6–12" : x < 24 ? "12–24" : "≥24";
+      return [Object.assign(bar(bins.map(x => x + " 小時"), bins.map(x => missions.filter(m => b(h(m)) === x).length), { label: "任務數", unit: "件" }), { note: `中位數 ${Math.round(q(missions.map(h), 0.5) * 10) / 10} 小時` })]; },
+    B8: () => [iqr(byGroup(missions.filter(m => m.rescue), m => m.technique, m => span(m, "contact", "extricate"), L("+Rescue_Technique").slice(0, 4)))],
+    B9: () => [iqr(byGroup(missions.filter(m => m.rescue), m => m.technique, m => span(m, "rescueStart", "extricate"), L("+Rescue_Technique").slice(0, 4)))],
+    C1: () => [{ type: "line", labels: QUARTERS, datasets: [{ label: "尋獲率", data: QUARTERS.map(k => { const a = missions.filter(m => m.q === k && m.status !== "none"); return pct(a.filter(m => m.found).length, a.length); }) }], unit: "%", yMin: 80 }],
+    C2: () => { const s = missions.filter(m => m.searched), l = L("Rescue_Mode"); return [bar(l, countMulti(s, "modes", l).map(n => pct(n, s.length)), { horizontal: true, label: "使用比例", unit: "%" })]; },
+    C7: () => { const f = missions.filter(m => m.found), l = L("Location_Method"); return [bar(l, count(f, "method", l).map(n => pct(n, f.length)), { horizontal: true, label: "最終尋獲方式", unit: "%", color: "rescue" })]; },
+    C4: () => { const l = L("First_On_Scene").slice(0, 7); return [bar(l, count(missions, "first", l).map(n => pct(n, missions.length)), { horizontal: true, label: "占比", unit: "%" })]; },
+    C5: () => [{ type: "line", labels: QUARTERS, datasets: [{ label: "無受困者任務比例", data: QUARTERS.map(k => { const a = missions.filter(m => m.q === k); return pct(a.filter(m => m.status === "none").length, a.length); }) }], unit: "%" }],
+    D1: () => [{ type: "doughnut", labels: ["同伴已救援", "未救援"], datasets: [{ data: [located.filter(p => p.companion).length, located.filter(p => !p.companion).length] }], note: `同伴救援比例 ${pct(located.filter(p => p.companion).length, located.length)}%` }],
+    D3: () => { const ill = located.filter(p => p.sev > 0 && !p.dead || p.kind === "外傷" || p.kind === "疾病"), done = ill.filter(p => p.tx[0] !== L("Treatment_Type")[0]), l = L("Treatment_Type").slice(1), c = countMulti(done, "tx", l).map((n, i) => [l[i], pct(n, done.length)]).sort((a, b) => b[1] - a[1]).slice(0, 10);
+      return [Object.assign(bar(c.map(x => x[0]), c.map(x => x[1]), { horizontal: true, label: "處置占比", unit: "%" }), { note: `有傷病者中有執行處置 ${pct(done.length, ill.length)}%；列出前 10 項` })]; },
+    E1: () => [{ type: "line", labels: YEARS.map(String), datasets: [{ label: "整體死亡率", data: YEARS.map(y => { const a = located.filter(p => p.m.y === y); return pct(a.filter(p => p.dead).length, a.length); }) }], unit: "%", yMin: 0 }],
+    E2: () => [{ type: "line", labels: YEARS.map(String), datasets: [{ label: "接觸後死亡率", data: YEARS.map(y => { const a = located.filter(p => p.m.y === y && p.timing !== "抵達前"); return pct(a.filter(p => p.dead).length, a.length); }) }], unit: "%", yMin: 0 }],
+    E3: () => { const d = located.filter(p => p.dead), l = L("Death_Cause_Category"), c = count(d, "cause", l).map((n, i) => [l[i], n]).filter(x => x[1]).sort((a, b) => b[1] - a[1]); return [bar(c.map(x => x[0]), c.map(x => x[1]), { horizontal: true, label: "死亡人數", unit: "人", color: "bad" })]; },
+    E4: () => { const l = ["送醫院", "送基層醫療站", "現場處置後離開", "死亡"]; return [{ type: "bar", stacked: true, percent: true, labels: YEARS.map(String), datasets: l.map(x => ({ label: x, data: YEARS.map(y => { const a = located.filter(p => p.m.y === y); return pct(a.filter(p => p.dispo === x).length, a.length); }) })), unit: "%" }]; },
+    E5: () => { const g = ["<90", "90–99", "100–109", "110–119", "≥120"], f = s => s < 90 ? "<90" : s < 100 ? "90–99" : s < 110 ? "100–109" : s < 120 ? "110–119" : "≥120", a = located.filter(p => p.kind !== "死亡" && p.sev > 0);
+      return [bar(g.map(x => x + " mmHg"), g.map(x => { const b = a.filter(p => f(p.sbp) === x); return pct(b.filter(p => p.dead).length, b.length); }), { label: "死亡率", unit: "%", color: "bad" })]; },
+    F1: () => { const rate = mm => { const hrs = mm.reduce((s, m) => s + m.rescuers * m.t.end / 60, 0); return hrs ? Math.round(mm.reduce((s, m) => s + m.rescuerInj.length, 0) / hrs * 1000 * 100) / 100 : 0; };
+      return [{ type: "line", labels: YEARS.map(String), datasets: [{ label: "全部單位", data: YEARS.map(y => rate(missions.filter(m => m.y === y))) }, ...AGENCIES.map(a => ({ label: a, data: YEARS.map(y => rate(missions.filter(m => m.y === y && m.agency === a))) }))], unit: "人／千人時", yMin: 0, straight: true, note: "縱軸為每千出勤人時的受傷或發病人數" }]; },
+    F2: () => { const inj = missions.flatMap(m => m.rescuerInj), l = L("+Rescuer_Injury_Severity").slice(1, 5); return [bar(l, [1, 2, 3, 4].map(s => inj.filter(x => x === s).length), { label: "人數", unit: "人", color: "warn" })]; },
+    G1: () => [{ type: "line", labels: QUARTERS, datasets: AGENCIES.map((a, i) => ({ label: a, data: QUARTERS.map((_, k) => Math.min(100, Math.round((82 + i * 2.5 + k * 0.9 + norm(0, 1.2)) * 10) / 10)) })), unit: "%", yMin: 75 }],
+    G2: () => { const fields = DATA.sections.flatMap(s => s.questions).filter(x => x.options.some(([c]) => c === "99")).slice(0, 40).map(x => [x.qid + " " + x.prompt.replace(/（.*?）|？/g, "").slice(0, 10), Math.round(logn(4, 0.8) * 10) / 10]).sort((a, b) => b[1] - a[1]).slice(0, 12);
+      return [Object.assign(bar(fields.map(f => f[0]), fields.map(f => f[1]), { horizontal: true, label: "「不明」比例", unit: "%", color: "muted" }), { note: "列出比例最高的 12 個欄位" })]; },
+  };
+
+  // ---------- 繪圖 ----------
+  const charts = [];
+  function draw(spec, canvas) {
+    const c = C(), pal = series(c);
+    if (spec.kind === "iqr") {
+      const g = spec.groups.filter(x => x.values.some(Number.isFinite));
+      return new Chart(canvas, { type: "bar", data: { labels: g.map(x => x.label), datasets: [
+        { label: "四分位距（IQR）", data: g.map(x => [Math.round(q(x.values, 0.25)), Math.round(q(x.values, 0.75))]), backgroundColor: c.pine + "55", borderColor: c.pine, borderWidth: 1, borderSkipped: false },
+        { type: "line", label: "中位數", data: g.map(x => Math.round(q(x.values, 0.5))), showLine: false, pointStyle: "rectRot", pointRadius: 7, backgroundColor: c.rescue, borderColor: c.rescue }] },
+        options: opts({ unit: spec.unit, legend: true }, c) });
+    }
+    const multi = spec.datasets.length > 1 || spec.stacked;
+    const ds = spec.datasets.map((d, i) => {
+      const col = spec.color ? c[spec.color] : pal[i % pal.length];
+      if (spec.type === "doughnut") return { ...d, backgroundColor: [c.pine, c.line], borderColor: css("--surface") };
+      if (spec.type === "line") return { ...d, borderColor: col, backgroundColor: col, tension: spec.straight ? 0 : 0.25, pointRadius: spec.labels.length > 15 ? 0 : 3, borderWidth: 2 };
+      return { ...d, backgroundColor: spec.floating ? c.pine : col, borderRadius: 3, borderSkipped: false };
+    });
+    return new Chart(canvas, { type: spec.type, data: { labels: spec.labels, datasets: ds }, options: spec.type === "doughnut" ? { maintainAspectRatio: false, cutout: "62%", plugins: { legend: { position: "right", labels: { color: c.muted } } } } : opts({ ...spec, legend: multi }, c) });
+  }
+  function opts(s, c) {
+    const val = s.horizontal ? "x" : "y", cat = s.horizontal ? "y" : "x";
+    return { maintainAspectRatio: false, indexAxis: s.horizontal ? "y" : "x",
+      plugins: { legend: { display: !!s.legend, position: "bottom", labels: { color: c.muted, boxWidth: 12, font: { size: 11 } } },
+        tooltip: { callbacks: { label: ctx => { const v = ctx.raw; return `${ctx.dataset.label ? ctx.dataset.label + "：" : ""}${Array.isArray(v) ? v.join("–") : v}${s.unit ? " " + s.unit : ""}`; } } } },
+      scales: { [cat]: { stacked: !!s.stacked, ticks: { color: c.muted, font: { size: 11 }, autoSkip: true, maxRotation: 0 }, grid: { display: false } },
+        [val]: { stacked: !!s.stacked, min: s.yMin, max: s.percent ? 100 : undefined, beginAtZero: s.yMin == null, ticks: { color: c.muted, font: { size: 11 } }, grid: { color: c.line }, title: { display: !!s.unit, text: s.unit, color: c.muted, font: { size: 11 } } } } };
+  }
+
+  // 在每張指標卡片放上圖框；第一次切到儀表板分頁才畫（看不見的畫布量不到尺寸）
+  function mount() {
+    for (const i of DATA.indicators) {
+      const card = document.querySelector(`.item[data-id="i_${i.iid}"] > div`);
+      if (!card || card.querySelector(".chartbox") || !SPECS[i.iid]) continue;
+      const specs = SPECS[i.iid]();
+      const box = document.createElement("div"); box.className = "chartbox";
+      box.innerHTML = `<span class="sim">模擬資料，僅示意</span>` + specs.map((s, k) => `${s.title ? `<p class="ctitle">${s.title}</p>` : ""}<div class="cwrap${s.horizontal && s.labels.length > 8 ? " tall" : ""}"><canvas id="ch-${i.iid}-${k}" role="img" aria-label="${i.name}（模擬資料）"></canvas></div>${s.note ? `<p class="cnote">${s.note}</p>` : ""}`).join("");
+      card.querySelector(".qhead").after(box);
+      specs.forEach((s, k) => charts.push(draw(s, box.querySelector(`#ch-${i.iid}-${k}`))));
+    }
+  }
+  let mounted = false;
+  const tryMount = () => { if (!mounted && !document.getElementById("pane-dash").hidden) { mounted = true; mount(); } };
+  document.addEventListener("click", e => { if (e.target.closest('[data-tab="dash"]')) requestAnimationFrame(tryMount); });
+  document.addEventListener("keydown", () => requestAnimationFrame(tryMount));
+  tryMount();
+})();
+
+</script>
